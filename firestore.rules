@@ -1,0 +1,485 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Core Primitives ----------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidInviteCode(code) {
+      return code is string && code.size() >= 4 && code.size() <= 24 && code.matches('^[A-Z0-9\\-]+$');
+    }
+
+    function isValidPhoneKey(phone) {
+      return phone is string && phone.size() >= 7 && phone.size() <= 15 && phone.matches('^[0-9]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'jummhaamoudshraqi@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isGroupOwner(groupId) {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/groups/$(groupId)) &&
+        get(/databases/$(database)/documents/groups/$(groupId)).data.ownerId == request.auth.uid;
+    }
+
+    function isGroupMemberOrOwner(groupId) {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/groups/$(groupId)) && (
+          get(/databases/$(database)/documents/groups/$(groupId)).data.ownerId == request.auth.uid ||
+          request.auth.uid in get(/databases/$(database)/documents/groups/$(groupId)).data.memberUids
+        );
+    }
+
+    // ---------- Validation Blueprints ----------
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'email', 'phone', 'role', 'createdAt', 'updatedAt']) &&
+        data.uid == userId &&
+        data.uid is string && data.uid.size() <= 128 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        isOptionalString(data, 'phone', 20) &&
+        data.role == 'member' &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidInviteLookup(data) {
+      return data.keys().hasAll(['groupId', 'ownerId', 'active', 'createdAt']) &&
+        data.keys().hasOnly(['groupId', 'ownerId', 'active', 'createdAt']) &&
+        isValidId(data.groupId) &&
+        data.ownerId is string && data.ownerId.size() <= 128 &&
+        data.active is bool &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidLiveDraw(d) {
+      return d is map &&
+        d.keys().hasAll([
+          'drawId', 'status', 'startedAt', 'durationMs', 'winnerId',
+          'winnerName', 'winnerMonthLabelAr', 'winnerMonthLabelEn',
+          'eligibleIds', 'targetTurnOrder'
+        ]) &&
+        d.keys().hasOnly([
+          'drawId', 'status', 'startedAt', 'durationMs', 'winnerId',
+          'winnerName', 'winnerMonthLabelAr', 'winnerMonthLabelEn',
+          'eligibleIds', 'targetTurnOrder'
+        ]) &&
+        d.drawId is string && d.drawId.size() >= 1 && d.drawId.size() <= 64 &&
+        d.status in ['spinning', 'winner'] &&
+        d.startedAt is number && d.startedAt > 0 &&
+        d.durationMs is number && d.durationMs >= 1000 && d.durationMs <= 15000 &&
+        d.winnerId is string && d.winnerId.size() >= 1 && d.winnerId.size() <= 128 &&
+        d.winnerName is string && d.winnerName.size() >= 1 && d.winnerName.size() <= 80 &&
+        d.winnerMonthLabelAr is string && d.winnerMonthLabelAr.size() >= 1 && d.winnerMonthLabelAr.size() <= 60 &&
+        d.winnerMonthLabelEn is string && d.winnerMonthLabelEn.size() >= 1 && d.winnerMonthLabelEn.size() <= 60 &&
+        d.eligibleIds is list && d.eligibleIds.size() >= 1 && d.eligibleIds.size() <= 50 &&
+        d.targetTurnOrder is number && d.targetTurnOrder >= 1 && d.targetTurnOrder <= 100;
+    }
+
+    function isValidGroup(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'adminName', 'inviteCode', 'shareAmount',
+          'dueDayOfMonth', 'cycleLabelAr', 'cycleLabelEn', 'currentMonthIndex',
+          'memberUids', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'name', 'adminName', 'adminPhone', 'inviteCode', 'shareAmount',
+          'dueDayOfMonth', 'graceStartDay', 'graceEndDay', 'nextDrawAt', 'liveDraw',
+          'cycleLabelAr', 'cycleLabelEn', 'currentMonthIndex', 'groupType', 'contributionMode',
+          'memberUids', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId is string && data.ownerId.size() <= 128 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.adminName is string && data.adminName.size() >= 1 && data.adminName.size() <= 80 &&
+        isOptionalString(data, 'adminPhone', 20) &&
+        isValidInviteCode(data.inviteCode) &&
+        data.shareAmount is number && data.shareAmount > 0 && data.shareAmount <= 1000000 &&
+        data.dueDayOfMonth is number && data.dueDayOfMonth >= 1 && data.dueDayOfMonth <= 28 &&
+        (!('graceStartDay' in data) || (data.graceStartDay is number && data.graceStartDay >= 1 && data.graceStartDay <= 28)) &&
+        (!('graceEndDay' in data) || (data.graceEndDay is number && data.graceEndDay >= 1 && data.graceEndDay <= 28)) &&
+        (!('nextDrawAt' in data) || data.nextDrawAt == null || (data.nextDrawAt is number && data.nextDrawAt > 0)) &&
+        (!('liveDraw' in data) || data.liveDraw == null || isValidLiveDraw(data.liveDraw)) &&
+        (!('groupType' in data) || data.groupType in ['rotating', 'eid', 'weddings', 'condolence']) &&
+        (!('contributionMode' in data) || data.contributionMode in ['fixed', 'open']) &&
+        data.cycleLabelAr is string && data.cycleLabelAr.size() <= 80 &&
+        data.cycleLabelEn is string && data.cycleLabelEn.size() <= 80 &&
+        data.currentMonthIndex is number && data.currentMonthIndex >= 1 && data.currentMonthIndex <= 120 &&
+        data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 50 &&
+        data.memberUids[0] is string &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMember(data, memberId) {
+      return data.keys().hasAll([
+          'memberId', 'name', 'shareType', 'turnOrder', 'payoutMonthLabelAr',
+          'payoutMonthLabelEn', 'paymentStatus', 'hasReceivedPayout',
+          'commitmentRate', 'paidTotal', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'memberId', 'userId', 'name', 'phone', 'region', 'isRegionAgent', 'noPhone',
+          'shareType', 'turnOrder', 'payoutMonthLabelAr', 'payoutMonthLabelEn',
+          'paymentStatus', 'hasReceivedPayout', 'receivedPreviously',
+          'commitmentRate', 'paidTotal', 'currentMonthPaid',
+          'salaryExcuseStatus', 'salaryExcuseNote', 'createdAt', 'updatedAt'
+        ]) &&
+        data.memberId == memberId &&
+        isOptionalString(data, 'userId', 128) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        isOptionalString(data, 'phone', 20) &&
+        isOptionalString(data, 'region', 40) &&
+        (!('isRegionAgent' in data) || data.isRegionAgent is bool) &&
+        (!('noPhone' in data) || data.noPhone is bool) &&
+        data.shareType in [0.5, 1, 2] &&
+        data.turnOrder is number && data.turnOrder >= 1 && data.turnOrder <= 100 &&
+        data.payoutMonthLabelAr is string && data.payoutMonthLabelAr.size() <= 40 &&
+        data.payoutMonthLabelEn is string && data.payoutMonthLabelEn.size() <= 40 &&
+        data.paymentStatus in ['unpaid', 'pending', 'confirmed', 'excused_salary'] &&
+        data.hasReceivedPayout is bool &&
+        (!('receivedPreviously' in data) || data.receivedPreviously is bool) &&
+        data.commitmentRate is number && data.commitmentRate >= 0 && data.commitmentRate <= 100 &&
+        data.paidTotal is number && data.paidTotal >= 0 && data.paidTotal <= 100000000 &&
+        (!('currentMonthPaid' in data) || (data.currentMonthPaid is number && data.currentMonthPaid >= 0 && data.currentMonthPaid <= 10000000)) &&
+        (!('salaryExcuseStatus' in data) || data.salaryExcuseStatus in ['none', 'requested', 'approved', 'rejected']) &&
+        isOptionalString(data, 'salaryExcuseNote', 200) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReceipt(data) {
+      return data.keys().hasAll([
+          'memberId', 'memberName', 'ownerUid', 'method', 'amount', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'memberId', 'memberName', 'ownerUid', 'method', 'amount', 'status',
+          'bankName', 'reference', 'note', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.memberId) &&
+        data.memberName is string && data.memberName.size() >= 1 && data.memberName.size() <= 80 &&
+        data.ownerUid is string && data.ownerUid.size() <= 128 &&
+        data.method in ['transfer', 'cash', 'adjustment', 'payout'] &&
+        data.amount is number && data.amount > -10000000 && data.amount < 10000000 &&
+        data.status in ['pending', 'confirmed', 'rejected'] &&
+        isOptionalString(data, 'bankName', 100) &&
+        isOptionalString(data, 'reference', 80) &&
+        isOptionalString(data, 'note', 240) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll([
+          'actorUid', 'actorName', 'action', 'summaryAr', 'summaryEn', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'actorUid', 'actorName', 'action', 'summaryAr', 'summaryEn',
+          'amount', 'targetMemberName', 'createdAt'
+        ]) &&
+        data.actorUid is string && data.actorUid.size() <= 128 &&
+        data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 80 &&
+        data.action in [
+          'confirm_payment', 'reject_receipt', 'adjust_amount', 'record_cash',
+          'confirm_payout', 'swap_turn', 'replace_member', 'salary_excuse',
+          'grace_period', 'region_agent', 'live_draw', 'new_cycle', 'add_member'
+        ] &&
+        data.summaryAr is string && data.summaryAr.size() >= 1 && data.summaryAr.size() <= 320 &&
+        data.summaryEn is string && data.summaryEn.size() >= 1 && data.summaryEn.size() <= 320 &&
+        (!('amount' in data) || (data.amount is number && data.amount > -10000000 && data.amount < 10000000)) &&
+        isOptionalString(data, 'targetMemberName', 80) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidMessage(data) {
+      return data.keys().hasAll([
+          'senderId', 'senderName', 'senderIsAdmin', 'type', 'text', 'pinned', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'senderId', 'senderName', 'senderIsAdmin', 'type', 'text', 'pinned', 'createdAt'
+        ]) &&
+        data.senderId is string && data.senderId.size() <= 128 &&
+        data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80 &&
+        data.senderIsAdmin is bool &&
+        data.type in ['text', 'announcement'] &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 1000 &&
+        data.pinned is bool &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSanction(data, phone) {
+      return data.keys().hasAll(['phone', 'type', 'reason', 'issuedAt', 'updatedAt']) &&
+        data.keys().hasOnly(['phone', 'userName', 'type', 'reason', 'expiresAt', 'issuedAt', 'updatedAt']) &&
+        data.phone == phone &&
+        isValidPhoneKey(data.phone) &&
+        isOptionalString(data, 'userName', 80) &&
+        data.type in ['warning', 'suspended', 'banned'] &&
+        data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 300 &&
+        (!('expiresAt' in data) || data.expiresAt == null || data.expiresAt is number) &&
+        data.issuedAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidViolationReport(data) {
+      return data.keys().hasAll(['reporterUid', 'reporterName', 'reason', 'status', 'createdAt']) &&
+        data.keys().hasOnly([
+          'reporterUid', 'reporterName', 'reporterPhone', 'targetName',
+          'targetPhone', 'groupName', 'reason', 'status', 'createdAt'
+        ]) &&
+        data.reporterUid is string && data.reporterUid.size() <= 128 &&
+        data.reporterName is string && data.reporterName.size() >= 1 && data.reporterName.size() <= 80 &&
+        isOptionalString(data, 'reporterPhone', 20) &&
+        isOptionalString(data, 'targetName', 80) &&
+        isOptionalString(data, 'targetPhone', 20) &&
+        isOptionalString(data, 'groupName', 100) &&
+        data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 500 &&
+        data.status in ['open', 'resolved', 'dismissed'] &&
+        data.createdAt is timestamp;
+    }
+
+    // ---------- Connection Probe ----------
+    match /test/connection {
+      allow get: if isSignedIn();
+      allow list, write: if false;
+    }
+
+    // ---------- Trusted Admins Registry ----------
+    match /admins/{adminUid} {
+      allow get: if isVerifiedUser() && adminUid == request.auth.uid;
+      allow list, write: if false;
+    }
+
+    // ---------- Users (Strictly Isolated PII) ----------
+    match /users/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (userId == request.auth.uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser() && isValidId(userId) && userId == request.auth.uid &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            userId == request.auth.uid &&
+            incoming().role == existing().role &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phone', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin();
+    }
+
+    // ---------- Invite Code Lookup (No Enumeration) ----------
+    match /inviteCodes/{code} {
+      allow get: if isVerifiedUser() && isValidInviteCode(code);
+      allow list: if false;
+      allow create: if isVerifiedUser() && isValidInviteCode(code) &&
+        isValidInviteLookup(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if isVerifiedUser() && isValidInviteCode(code) &&
+        isValidInviteLookup(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().groupId == existing().groupId &&
+        incoming().createdAt == existing().createdAt &&
+        (existing().ownerId == request.auth.uid || isAdmin()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['active']);
+      allow delete: if isVerifiedUser() && isValidInviteCode(code) &&
+        (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // ---------- Circles (Groups) ----------
+    match /groups/{groupId} {
+      allow get: if isVerifiedUser() && isValidId(groupId) && (
+        isAdmin() ||
+        existing().ownerId == request.auth.uid ||
+        request.auth.uid in existing().memberUids
+      );
+      allow list: if isVerifiedUser() && (
+        isAdmin() ||
+        existing().ownerId == request.auth.uid ||
+        request.auth.uid in existing().memberUids
+      );
+      allow create: if isVerifiedUser() && isValidId(groupId) &&
+        isValidGroup(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        request.auth.uid in incoming().memberUids &&
+        incoming().memberUids.size() == 1 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(groupId) &&
+        isValidGroup(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().inviteCode == existing().inviteCode &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Action: Admin / Group Owner updates circle settings or cycle info
+          ((existing().ownerId == request.auth.uid || isAdmin()) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'adminName', 'adminPhone', 'shareAmount', 'dueDayOfMonth',
+              'graceStartDay', 'graceEndDay', 'nextDrawAt', 'liveDraw',
+              'cycleLabelAr', 'cycleLabelEn', 'currentMonthIndex', 'memberUids', 'updatedAt'
+            ])) ||
+          // Action: Verified user joins circle by appending strictly their own UID
+          (!(request.auth.uid in existing().memberUids) &&
+            request.auth.uid in incoming().memberUids &&
+            incoming().memberUids.size() == existing().memberUids.size() + 1 &&
+            incoming().memberUids.hasAll(existing().memberUids) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt']))
+        );
+      allow delete: if isVerifiedUser() && isValidId(groupId) &&
+        (existing().ownerId == request.auth.uid || isAdmin());
+
+      // ---------- Members Subcollection ----------
+      match /members/{memberId} {
+        allow get: if isValidId(groupId) && isValidId(memberId) && (isGroupMemberOrOwner(groupId) || isAdmin());
+        allow list: if isGroupMemberOrOwner(groupId) || isAdmin();
+        allow create: if isVerifiedUser() && isValidId(groupId) && isValidId(memberId) &&
+          isValidMember(incoming(), memberId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time && (
+            isGroupOwner(groupId) ||
+            isAdmin() ||
+            (isGroupMemberOrOwner(groupId) && incoming().userId == request.auth.uid)
+          );
+        allow update: if isVerifiedUser() && isValidId(groupId) && isValidId(memberId) &&
+          isValidMember(incoming(), memberId) &&
+          incoming().memberId == existing().memberId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time && (
+            isGroupOwner(groupId) ||
+            isAdmin() ||
+            (isGroupMemberOrOwner(groupId) &&
+              existing().userId == request.auth.uid &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['region', 'paymentStatus', 'salaryExcuseStatus', 'salaryExcuseNote', 'updatedAt']) &&
+              (incoming().paymentStatus == existing().paymentStatus || incoming().paymentStatus == 'pending') &&
+              (!('salaryExcuseStatus' in incoming()) || incoming().salaryExcuseStatus == 'requested' || incoming().salaryExcuseStatus == existing().salaryExcuseStatus))
+          );
+        allow delete: if isVerifiedUser() && isValidId(groupId) && isValidId(memberId) &&
+          (isGroupOwner(groupId) || isAdmin());
+      }
+
+      // ---------- Receipts Metadata Subcollection ----------
+      match /receipts/{receiptId} {
+        allow get: if isValidId(groupId) && isValidId(receiptId) && (isGroupMemberOrOwner(groupId) || isAdmin());
+        allow list: if isGroupMemberOrOwner(groupId) || isAdmin();
+        allow create: if isVerifiedUser() && isValidId(groupId) && isValidId(receiptId) &&
+          isValidReceipt(incoming()) &&
+          incoming().ownerUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time && (
+            isAdmin() ||
+            isGroupOwner(groupId) ||
+            (isGroupMemberOrOwner(groupId) && incoming().status == 'pending' && incoming().method in ['transfer', 'cash'])
+          );
+        allow update: if isVerifiedUser() && isValidId(groupId) && isValidId(receiptId) &&
+          isValidReceipt(incoming()) &&
+          incoming().ownerUid == existing().ownerUid &&
+          incoming().memberId == existing().memberId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (isGroupOwner(groupId) || isAdmin()) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'note', 'updatedAt']);
+        allow delete: if isAdmin();
+      }
+
+      // ---------- Chat Messages Subcollection ----------
+      match /messages/{messageId} {
+        allow get: if isValidId(groupId) && isValidId(messageId) && (isGroupMemberOrOwner(groupId) || isAdmin());
+        allow list: if isGroupMemberOrOwner(groupId) || isAdmin();
+        allow create: if isVerifiedUser() && isValidId(groupId) && isValidId(messageId) &&
+          isValidMessage(incoming()) &&
+          incoming().senderId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          (isGroupMemberOrOwner(groupId) || isAdmin()) &&
+          (incoming().senderIsAdmin == false || isGroupOwner(groupId) || isAdmin());
+        allow update: if isVerifiedUser() && isValidId(groupId) && isValidId(messageId) &&
+          isValidMessage(incoming()) &&
+          incoming().senderId == existing().senderId &&
+          incoming().createdAt == existing().createdAt &&
+          (isGroupOwner(groupId) || isAdmin()) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['pinned']);
+        allow delete: if isVerifiedUser() && isValidId(groupId) && isValidId(messageId) &&
+          (existing().senderId == request.auth.uid || isGroupOwner(groupId) || isAdmin());
+      }
+
+      // ---------- Immutable Audit Log Subcollection ----------
+      match /auditLogs/{logId} {
+        allow get: if isValidId(groupId) && isValidId(logId) && (isGroupMemberOrOwner(groupId) || isAdmin());
+        allow list: if isGroupMemberOrOwner(groupId) || isAdmin();
+        allow create: if isVerifiedUser() && isValidId(groupId) && isValidId(logId) &&
+          isValidAuditLog(incoming()) &&
+          incoming().actorUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          (isGroupOwner(groupId) || isAdmin());
+        allow update, delete: if false;
+      }
+    }
+
+    // ---------- Developer Sanctions Ledger ----------
+    match /sanctions/{phone} {
+      allow get: if isVerifiedUser() && isValidPhoneKey(phone);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidPhoneKey(phone) &&
+        isValidSanction(incoming(), phone) &&
+        incoming().issuedAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidPhoneKey(phone) &&
+        isValidSanction(incoming(), phone) &&
+        incoming().phone == existing().phone &&
+        incoming().issuedAt == existing().issuedAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['userName', 'type', 'reason', 'expiresAt', 'updatedAt']);
+      allow delete: if isAdmin() && isValidPhoneKey(phone);
+    }
+
+    // ---------- Violation Reports Inbox (Admin-Only Read) ----------
+    match /violationReports/{reportId} {
+      allow get: if isAdmin() && isValidId(reportId);
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser() && isValidId(reportId) &&
+        isValidViolationReport(incoming()) &&
+        incoming().reporterUid == request.auth.uid &&
+        incoming().status == 'open' &&
+        incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(reportId) &&
+        isValidViolationReport(incoming()) &&
+        incoming().reporterUid == existing().reporterUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isAdmin() && isValidId(reportId);
+    }
+  }
+}

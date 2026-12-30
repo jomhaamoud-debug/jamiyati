@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#2563EB" stop-opacity="0.55"/>
+      <stop offset="65%" stop-color="#172D6E" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#0B0F17"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F6DE8A"/>
+      <stop offset="50%" stop-color="#D4AF37"/>
+      <stop offset="100%" stop-color="#A67C1E"/>
+    </linearGradient>
+    <filter id="blueGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="0" stdDeviation="10" flood-color="#3B82F6" flood-opacity="0.85"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#0B0F17"/>
+  <rect width="512" height="512" rx="112" fill="url(#glow)"/>
+  <g filter="url(#blueGlow)" stroke="#60A5FA" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="url(#gold)">
+    <path d="M84 226l56-34 50 96-56 34z"/>
+    <path d="M428 226l-56-34-50 96 56 34z"/>
+    <path d="M174 222l56-34c18-10 40-10 58 0l26 16-40 34c-16 14-40 14-56 0l-12-10-40 24 68 78c18 18 46 20 66 4l44-34c18-14 20-40 6-58l-38-46"/>
+    <path d="M236 332l-18 16c-10 9-25 8-34-2s-8-25 2-34l18-16"/>
+    <path d="M266 350l-18 16c-10 9-25 8-34-2s-8-25 2-34l18-16"/>
+  </g>
+</svg>

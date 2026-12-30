@@ -1,0 +1,10 @@
+{
+  "name": "Remix جمعيّتي | Jamiyati",
+  "description": "تطبيق جمعيّتي | Jamiyati — أول دفتر إلكتروني ليبي ذكي لإدارة الجمعيات المالية بنظام الجروبات، خفيف، آمن، يعمل بدون إنترنت وبدون أي إعلانات نهائياً. تطوير: جمعة أمود للخدمات التقنية.\n",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
