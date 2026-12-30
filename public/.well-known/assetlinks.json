@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.vercel.jamiyati_iota.twa",
+        "sha256_cert_fingerprints": ["A4:56:77:7D:26:2C:78:4C:8A:9F:E5:00:8A:C6:3D:D4:E7:84:47:25:BA:3A:45:89:46:38:29:6C:EB:AC:56:EE"]
+      }
+    }]
