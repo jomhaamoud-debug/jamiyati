@@ -24,7 +24,7 @@ jobs:
           npm install @aparajita/capacitor-biometric-auth @codetrix-studio/capacitor-google-auth --legacy-peer-deps
           npm run build
 
-      - name: Setup Capacitor Android & App Icon
+            - name: Setup Capacitor Android & App Icon
         run: |
           rm -f capacitor.config.*
           rm -rf android assets
@@ -61,6 +61,7 @@ jobs:
           }
           EOF
           npx cap add android
+          cp google-services*.json android/app/google-services.json
           npx capacitor-assets generate --android || true
           npx cap sync android
 
@@ -72,18 +73,13 @@ jobs:
 
       - name: Build Debug APK
         run: |
-          mkdir -p ~/.android
-          if [ -f debug.keystore ]; then cp debug.keystore ~/.android/debug.keystore; fi
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
           $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | tail -n 1)/apksigner verify --print-certs app/build/outputs/apk/debug/app-debug.apk | grep SHA-1 || true
 
-      - name: Upload APK and Keystore
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Jamiyati-Standalone-APK
-          path: |
-            android/app/build/outputs/apk/debug/app-debug.apk
-            ~/.android/debug.keystore
-
+          path: android/app/build/outputs/apk/debug/app-debug.apk
