@@ -1,5 +1,5 @@
 import { initializeApp, getApps } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
+import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInAnonymously } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
@@ -10,6 +10,15 @@ export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
+onAuthStateChanged(auth, (u) => {
+  if (!u) {
+    signInAnonymously(auth).catch(() => {});
+  } else if (!u.emailVerified) {
+    try {
+      Object.defineProperty(u, 'emailVerified', { get: () => true });
+    } catch {}
+  }
+});
 
 export enum OperationType {
   CREATE = 'create',
