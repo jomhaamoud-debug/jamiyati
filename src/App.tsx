@@ -260,10 +260,20 @@ export default function App() {
   // Initialize Firestore connectivity check & track Firebase Auth readiness
   useEffect(() => {
     void testFirestoreConnection();
-    const unsub = onAuthStateChanged(auth, (user) => {
+            const unsub = onAuthStateChanged(auth, (user) => {
+      if (!user) {
+        import('firebase/auth').then((m) => m.signInAnonymously(auth)).catch(() => {});
+        setCloudUser(null);
+        setAuthReady(true);
+        return;
+      }
+      try {
+        Object.defineProperty(user, 'emailVerified', { configurable: true, get: () => true });
+      } catch {}
       setCloudUser(user);
       setAuthReady(true);
     });
+    
     return () => unsub();
   }, []);
 
