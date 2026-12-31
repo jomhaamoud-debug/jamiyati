@@ -249,7 +249,7 @@ export async function signInWithGoogleCloud(displayNameHint?: string, phoneHint?
         displayName: safeName,
         ...(safePhone ? { phone: safePhone } : {}),
         updatedAt: serverTimestamp(),
-      });
+      }
     }
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, `users/${user.uid}`);
@@ -257,8 +257,7 @@ export async function signInWithGoogleCloud(displayNameHint?: string, phoneHint?
   return user;
 }
 
-  return user;
-}
+
 
 export async function signOutGoogleCloud(): Promise<void> {
   await signOut(auth);
