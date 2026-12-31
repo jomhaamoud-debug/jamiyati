@@ -474,32 +474,39 @@ export default function App() {
     };
   }, [state.session, locked, (state.settings as any).autoLockMs]);
 
-  // Background Privacy Blur Shield & Immediate Lock when "Immediately" (0ms) is selected
+    // Background Privacy Blur Shield & Immediate Lock when "Immediately" (0ms) is selected
   useEffect(() => {
-    const handleVisibility = () => {
-      setPrivacyBlur(document.hidden);
+    const triggerImmediateLock = () => {
       const lockTimeoutMs = (state.settings as any).autoLockMs ?? AUTO_LOCK_IDLE_MS;
-      if (document.hidden && state.session && !locked && lockTimeoutMs === 0) {
+      if (state.session && !locked && lockTimeoutMs === 0) {
         setLockReason('auto');
         setLocked(true);
         setShowDevDashboard(false);
       }
     };
+    const handleVisibility = () => {
+      setPrivacyBlur(document.hidden);
+      if (document.hidden) triggerImmediateLock();
+    };
     const handleBlur = () => {
       setPrivacyBlur(true);
+      triggerImmediateLock();
     };
     const handleFocus = () => {
       setPrivacyBlur(false);
     };
     document.addEventListener('visibilitychange', handleVisibility);
     window.addEventListener('blur', handleBlur);
+    window.addEventListener('pagehide', triggerImmediateLock);
     window.addEventListener('focus', handleFocus);
     return () => {
       document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('blur', handleBlur);
+      window.removeEventListener('pagehide', triggerImmediateLock);
       window.removeEventListener('focus', handleFocus);
     };
   }, [state.session, locked, (state.settings as any).autoLockMs]);
+
 
 
   // Auto-flush queued offline messages when connectivity returns
