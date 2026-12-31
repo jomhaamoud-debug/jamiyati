@@ -1,117 +1,119 @@
 import React, { useState, useEffect } from 'react';
-import { ShieldCheck, Users, CalendarCheck, Sparkles, ArrowLeft, ArrowRight } from 'lucide-react';
 import { BrandLogo } from './BrandMark';
-
-const ONBOARDING_KEY = 'jamiyati_onboarding_done_v1';
 
 interface OnboardingModalProps {
   lang: 'ar' | 'en';
 }
 
 export const OnboardingModal: React.FC<OnboardingModalProps> = ({ lang }) => {
-  const [open, setOpen] = useState(false);
-  const [step, setStep] = useState(0);
+  const [visible, setVisible] = useState(true);
+  const [fading, setFading] = useState(false);
 
   useEffect(() => {
-    try {
-      if (!localStorage.getItem(ONBOARDING_KEY)) {
-        setOpen(true);
-      }
-    } catch {
-      setOpen(false);
-    }
+    const fadeTimer = window.setTimeout(() => {
+      setFading(true);
+    }, 4400);
+
+    const hideTimer = window.setTimeout(() => {
+      setVisible(false);
+    }, 5000);
+
+    return () => {
+      window.clearTimeout(fadeTimer);
+      window.clearTimeout(hideTimer);
+    };
   }, []);
 
-  const finish = () => {
-    try {
-      localStorage.setItem(ONBOARDING_KEY, '1');
-    } catch {}
-    setOpen(false);
-  };
-
-  if (!open) return null;
-
-  const slides = [
-    {
-      icon: <Users className="h-8 w-8 text-[#D4AF37]" />,
-      titleAr: 'نظّم جمعيّتك بذكاء واحترافية',
-      titleEn: 'Organize Your Savings Group Smartly',
-      descAr: 'أنشئ جمعياتك في ثوانٍ، وحدد قيمة السهم، وعدد الأعضاء، وتابع كل التفاصيل في مكان واحد.',
-      descEn: 'Create savings groups in seconds, set share amounts, and manage members effortlessly.',
-    },
-    {
-      icon: <CalendarCheck className="h-8 w-8 text-[#D4AF37]" />,
-      titleAr: 'شفافية كاملة في الأدوار والدفعات',
-      titleEn: 'Full Transparency in Turns & Payments',
-      descAr: 'ترتيب تلقائي وعادل للأدوار مع تنبيهات الدفع وسجل واضح لكل عملية استلام وتسليم.',
-      descEn: 'Automatic fair turn order with payment alerts and clear records for every transaction.',
-    },
-    {
-      icon: <ShieldCheck className="h-8 w-8 text-[#D4AF37]" />,
-      titleAr: 'حماية بنكية وخصوصية تامة',
-      titleEn: 'Bank-Grade Security & Privacy',
-      descAr: 'قفل بالبصمة والرمز السري (PIN) ونسخ احتياطي مشفّر (AES-256) لحماية بياناتك بالكامل.',
-      descEn: 'Biometric & PIN lock plus encrypted (AES-256) backups to keep your data safe.',
-    },
-  ];
-
-  const current = slides[step];
-  const isLast = step === slides.length - 1;
+  if (!visible) return null;
 
   return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-[#0B0F17]/95 p-4 backdrop-blur-md">
-      <div className="glass-panel relative w-full max-w-sm rounded-3xl border border-[#D4AF37]/30 p-6 text-center shadow-2xl">
-        <button
-          type="button"
-          onClick={finish}
-          className="absolute top-4 end-4 rounded-lg px-2.5 py-1 text-xs font-medium text-slate-400 hover:bg-white/10 hover:text-white"
-        >
-          {lang === 'ar' ? 'تخطي' : 'Skip'}
-        </button>
+    <div
+      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-between overflow-hidden bg-gradient-to-b from-[#0A1328] via-[#0B1733] to-[#060B18] transition-opacity duration-700 ${
+        fading ? 'pointer-events-none opacity-0' : 'opacity-100'
+      }`}
+    >
+      {/* Top ambient glow */}
+      <div className="pointer-events-none absolute -top-24 h-80 w-80 rounded-full bg-[#D4AF37]/15 blur-3xl animate-pulse" />
+      <div className="pointer-events-none absolute top-1/3 h-64 w-64 rounded-full bg-blue-500/15 blur-3xl" />
 
-        <BrandLogo size={56} className="mx-auto mb-4" />
+      <div className="h-12" />
 
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#D4AF37]/30 bg-[#D4AF37]/10">
-          {current.icon}
+      {/* Center Animated Logo & Brand Title */}
+      <div className="relative z-10 flex flex-col items-center px-6 text-center">
+        <div className="relative flex items-center justify-center">
+          <div className="absolute h-32 w-32 rounded-full border border-[#D4AF37]/30 animate-ping" style={{ animationDuration: '2.5s' }} />
+          <div className="absolute h-28 w-28 rounded-full bg-[#D4AF37]/20 blur-xl animate-pulse" />
+          <div className="relative transform transition-transform duration-1000 scale-100 animate-bounce" style={{ animationDuration: '2.8s' }}>
+            <BrandLogo size={96} className="drop-shadow-[0_10px_30px_rgba(212,175,55,0.45)]" />
+          </div>
         </div>
 
-        <h2 className="text-lg font-extrabold text-white">
-          {lang === 'ar' ? current.titleAr : current.titleEn}
-        </h2>
-        <p className="mt-2.5 text-xs leading-relaxed text-slate-300">
-          {lang === 'ar' ? current.descAr : current.descEn}
+        <h1 className="mt-6 bg-gradient-to-r from-[#F9E79F] via-[#D4AF37] to-[#F1C40F] bg-clip-text text-3xl font-black tracking-wide text-transparent">
+          {lang === 'ar' ? 'جمعيّتي' : 'Jamiyati'}
+        </h1>
+        <p className="mt-2 text-xs font-medium tracking-wider text-blue-200/80">
+          {lang === 'ar' ? 'إدارة ذكية وآمنة لجمعياتك المالية' : 'Smart & Secure Savings Management'}
         </p>
 
-        {/* Dots */}
-        <div className="my-5 flex items-center justify-center gap-2">
-          {slides.map((_, i) => (
-            <span
-              key={i}
-              className={`h-2 rounded-full transition-all ${
-                i === step ? 'w-6 bg-[#D4AF37]' : 'w-2 bg-white/20'
-              }`}
-            />
-          ))}
+        {/* Sleek 5-second progress bar */}
+        <div className="mt-7 h-1 w-44 overflow-hidden rounded-full bg-white/10">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-[#D4AF37] via-[#F9E79F] to-[#D4AF37]"
+            style={{
+              animation: 'jamiyatiSplashBar 4.8s ease-out forwards',
+            }}
+          />
         </div>
-
-        <button
-          type="button"
-          onClick={() => (isLast ? finish() : setStep((s) => s + 1))}
-          className="flex w-full min-h-[46px] items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#D4AF37] to-[#B89225] px-4 text-sm font-bold text-[#0B0F17] shadow-lg"
-        >
-          {isLast ? (
-            <>
-              <Sparkles className="h-4 w-4" />
-              <span>{lang === 'ar' ? 'ابدأ استخدام جمعيّتي' : 'Get Started'}</span>
-            </>
-          ) : (
-            <>
-              <span>{lang === 'ar' ? 'التالي' : 'Next'}</span>
-              {lang === 'ar' ? <ArrowLeft className="h-4 w-4" /> : <ArrowRight className="h-4 w-4" />}
-            </>
-          )}
-        </button>
       </div>
+
+      {/* Bottom Animated Dotted Wave Mesh (NAB-inspired luxury wave) */}
+      <div className="relative w-full overflow-hidden pt-6">
+        <svg
+          viewBox="0 0 1440 320"
+          className="h-44 w-full opacity-55 animate-pulse"
+          style={{ animationDuration: '3.2s' }}
+          preserveAspectRatio="none"
+        >
+          <defs>
+            <pattern id="goldDots" x="0" y="0" width="16" height="16" patternUnits="userSpaceOnUse">
+              <circle cx="3" cy="3" r="1.5" fill="#93C5FD" fillOpacity="0.65" />
+            </pattern>
+            <linearGradient id="waveLine" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#D4AF37" stopOpacity="0.1" />
+              <stop offset="50%" stopColor="#D4AF37" stopOpacity="0.8" />
+              <stop offset="100%" stopColor="#60A5FA" stopOpacity="0.2" />
+            </linearGradient>
+          </defs>
+          <path
+            fill="url(#goldDots)"
+            d="M0,160 C320,280 560,40 920,170 C1180,260 1320,140 1440,120 L1440,320 L0,320 Z"
+          />
+          <path
+            fill="none"
+            stroke="url(#waveLine)"
+            strokeWidth="2.5"
+            d="M0,175 C340,295 580,55 940,185 C1200,275 1330,155 1440,135"
+          />
+          <path
+            fill="none"
+            stroke="url(#waveLine)"
+            strokeWidth="1.5"
+            strokeDasharray="6 6"
+            d="M0,210 C360,310 620,95 980,215 C1220,290 1350,185 1440,165"
+          />
+        </svg>
+
+        <p className="absolute bottom-4 inset-x-0 text-center text-[11px] font-medium text-slate-400/80">
+          {lang === 'ar' ? 'الإصدار v1.0.0 • حماية بنكية مشفّرة' : 'v1.0.0 • Encrypted Bank-Grade Security'}
+        </p>
+      </div>
+
+      <style>{`
+        @keyframes jamiyatiSplashBar {
+          0% { width: 0%; }
+          100% { width: 100%; }
+        }
+      `}</style>
     </div>
   );
 };
