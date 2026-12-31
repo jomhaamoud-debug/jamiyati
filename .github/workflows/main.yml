@@ -21,21 +21,35 @@ jobs:
       - name: Install and Build Web App
         run: |
           npm install --legacy-peer-deps
+          npm install capacitor-native-biometric --legacy-peer-deps
           npm run build
 
-      - name: Setup Capacitor Android
+      - name: Setup Capacitor Android & App Icon
         run: |
           rm -f capacitor.config.*
-          rm -rf android
-          npm install @capacitor/core @capacitor/cli @capacitor/android --legacy-peer-deps
+          rm -rf android assets
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/assets --legacy-peer-deps
+          mkdir -p assets
+          cp public/pwa-512x512.png assets/icon.png || true
           cat << 'EOF' > capacitor.config.json
           {
             "appId": "ly.jamiyati.app",
-            "appName": "Jamiyati",
-            "webDir": "dist"
+            "appName": "جمعيّتي",
+            "webDir": "dist",
+            "server": {
+              "allowNavigation": [
+                "https://google.com",
+                "*.firebaseapp.com",
+                "*.googleapis.com"
+              ]
+            },
+            "android": {
+              "overrideUserAgent": "Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+            }
           }
           EOF
           npx cap add android
+          npx capacitor-assets generate --android || true
           npx cap sync android
 
       - name: Setup Java JDK
