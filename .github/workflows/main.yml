@@ -21,7 +21,7 @@ jobs:
       - name: Install and Build Web App
         run: |
           npm install --legacy-peer-deps
-          npm install @aparajita/capacitor-biometric-auth --legacy-peer-deps
+          npm install @aparajita/capacitor-biometric-auth @codetrix-studio/capacitor-google-auth --legacy-peer-deps
           npm run build
 
       - name: Setup Capacitor Android & App Icon
@@ -32,6 +32,7 @@ jobs:
           mkdir -p assets
           cp public/pwa-512x512.png assets/icon.png || true
           AUTH_DOMAIN=$(node -e "console.log(require('./firebase-applet-config.json').authDomain)")
+          CLIENT_ID=$(node -e "console.log(require('./firebase-applet-config.json').oAuthClientId)")
           cat << EOF > capacitor.config.json
           {
             "appId": "ly.jamiyati.app",
@@ -46,6 +47,13 @@ jobs:
                 "*.googleapis.com",
                 "${AUTH_DOMAIN}"
               ]
+            },
+            "plugins": {
+              "GoogleAuth": {
+                "scopes": ["profile", "email"],
+                "serverClientId": "${CLIENT_ID}",
+                "forceCodeForRefreshToken": true
+              }
             },
             "android": {
               "overrideUserAgent": "Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
