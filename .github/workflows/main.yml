@@ -103,6 +103,22 @@ jobs:
           }
           EOF
           sed -i "s|</resources>|    <string name=\"server_client_id\">${CLIENT_ID}</string>\n</resources>|g" android/app/src/main/res/values/strings.xml
+          MAIN_ACT=$(find android/app/src/main/java -name "MainActivity.java" | head -n 1)
+          cat << 'EOF' > "$MAIN_ACT"
+          package ly.jamiyati.app;
+
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+          import com.codetrixstudio.capacitor.GoogleAuth.GoogleAuth;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(GoogleAuth.class);
+                  super.onCreate(savedInstanceState);
+              }
+          }
+          EOF
           npx capacitor-assets generate --android || true
           npx cap sync android
 
