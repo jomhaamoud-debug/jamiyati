@@ -31,19 +31,20 @@ jobs:
           npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/assets --legacy-peer-deps
           mkdir -p assets
           cp public/pwa-512x512.png assets/icon.png || true
-          cat << 'EOF' > capacitor.config.json
+          AUTH_DOMAIN=$(node -e "console.log(require('./firebase-applet-config.json').authDomain)")
+          cat << EOF > capacitor.config.json
           {
             "appId": "ly.jamiyati.app",
             "appName": "جمعيّتي",
             "webDir": "dist",
             "server": {
-              "hostname": "jamiyati-iota.vercel.app",
+              "hostname": "${AUTH_DOMAIN}",
               "androidScheme": "https",
               "allowNavigation": [
                 "https://google.com",
                 "*.firebaseapp.com",
                 "*.googleapis.com",
-                "jamiyati-iota.vercel.app"
+                "${AUTH_DOMAIN}"
               ]
             },
             "android": {
