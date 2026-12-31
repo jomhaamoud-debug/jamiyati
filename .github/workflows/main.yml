@@ -102,6 +102,7 @@ jobs:
             "configuration_version": "1"
           }
           EOF
+          sed -i "s|</resources>|    <string name=\"server_client_id\">${CLIENT_ID}</string>\n</resources>|g" android/app/src/main/res/values/strings.xml
           npx capacitor-assets generate --android || true
           npx cap sync android
 
