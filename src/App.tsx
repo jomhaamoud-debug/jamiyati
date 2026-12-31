@@ -445,9 +445,11 @@ export default function App() {
     };
   }, [state, locked]);
 
-  // Banking Auto-Lock after 2 minutes of inactivity
+    // Banking Auto-Lock based on user timeout preference (Immediately / 1 min / 2 min)
   useEffect(() => {
     if (!state.session || locked) return;
+    const lockTimeoutMs = (state.settings as any).autoLockMs ?? AUTO_LOCK_IDLE_MS;
+    if (lockTimeoutMs <= 0) return;
     let idleTimer: number | null = null;
     const resetTimer = () => {
       if (idleTimer) window.clearTimeout(idleTimer);
@@ -455,7 +457,7 @@ export default function App() {
         setLockReason('auto');
         setLocked(true);
         setShowDevDashboard(false);
-      }, AUTO_LOCK_IDLE_MS);
+      }, lockTimeoutMs);
     };
     const events: (keyof WindowEventMap)[] = [
       'pointerdown',
@@ -470,12 +472,18 @@ export default function App() {
       if (idleTimer) window.clearTimeout(idleTimer);
       events.forEach((ev) => window.removeEventListener(ev, resetTimer));
     };
-  }, [state.session, locked]);
+  }, [state.session, locked, (state.settings as any).autoLockMs]);
 
-  // Background Privacy Blur Shield (hides balances/numbers in mobile app switcher or background tabs)
+  // Background Privacy Blur Shield & Immediate Lock when "Immediately" (0ms) is selected
   useEffect(() => {
     const handleVisibility = () => {
       setPrivacyBlur(document.hidden);
+      const lockTimeoutMs = (state.settings as any).autoLockMs ?? AUTO_LOCK_IDLE_MS;
+      if (document.hidden && state.session && !locked && lockTimeoutMs === 0) {
+        setLockReason('auto');
+        setLocked(true);
+        setShowDevDashboard(false);
+      }
     };
     const handleBlur = () => {
       setPrivacyBlur(true);
@@ -491,7 +499,8 @@ export default function App() {
       window.removeEventListener('blur', handleBlur);
       window.removeEventListener('focus', handleFocus);
     };
-  }, []);
+  }, [state.session, locked, (state.settings as any).autoLockMs]);
+
 
   // Auto-flush queued offline messages when connectivity returns
   useEffect(() => {
