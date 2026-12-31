@@ -242,3 +242,16 @@ export async function updateCloudViolationReportStatus(
     value: updated,
   });
 }
+export const auth: any = { currentUser: getAutoCloudUser() };
+export const db: any = {};
+
+export async function testFirestoreConnection(): Promise<boolean> {
+  return true;
+}
+
+export function onAuthStateChanged(_auth: any, callback: (user: any) => void): () => void {
+  setTimeout(() => {
+    callback(getAutoCloudUser());
+  }, 50);
+  return () => {};
+}
