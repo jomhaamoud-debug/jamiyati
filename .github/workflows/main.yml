@@ -61,7 +61,47 @@ jobs:
           }
           EOF
           npx cap add android
-          cp google-services*.json android/app/google-services.json
+          cat << EOF > android/app/google-services.json
+          {
+            "project_info": {
+              "project_number": "448902792497",
+              "project_id": "gen-lang-client-0576576342",
+              "storage_bucket": "gen-lang-client-0576576342.firebasestorage.app"
+            },
+            "client": [
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:448902792497:android:d9fad2ec6bf08a57cddc10",
+                  "android_client_info": {
+                    "package_name": "ly.jamiyati.app"
+                  }
+                },
+                "oauth_client": [
+                  {
+                    "client_id": "${CLIENT_ID}",
+                    "client_type": 3
+                  }
+                ],
+                "api_key": [
+                  {
+                    "current_key": "AIzaSyCepy5yAjJjEY6ROCAUC9rOuUQO_BNf-rM"
+                  }
+                ],
+                "services": {
+                  "appinvite_service": {
+                    "other_platform_oauth_client": [
+                      {
+                        "client_id": "${CLIENT_ID}",
+                        "client_type": 3
+                      }
+                    ]
+                  }
+                }
+              }
+            ],
+            "configuration_version": "1"
+          }
+          EOF
           npx capacitor-assets generate --android || true
           npx cap sync android
 
