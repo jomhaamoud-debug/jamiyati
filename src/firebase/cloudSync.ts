@@ -228,7 +228,13 @@ export async function appendCloudAuditLog(
 export async function signInWithGoogleCloud(displayNameHint?: string, phoneHint?: string): Promise<User> {
   let user: User;
   if (Capacitor.isNativePlatform()) {
-    await GoogleAuth.initialize();
+        await GoogleAuth.initialize({
+            clientId: '448902792497-ib241758btcmnm6vkqcnvaqcrfirah7t' + '.apps.googleusercontent.com'
+           
+      scopes: ['profile', 'email'],
+      grantOfflineAccess: true,
+    });
+    
     const gUser = await GoogleAuth.signIn();
     const credential = GoogleAuthProvider.credential(gUser.authentication.idToken);
     const cred = await signInWithCredential(auth, credential);
