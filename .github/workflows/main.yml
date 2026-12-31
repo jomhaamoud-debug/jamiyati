@@ -24,7 +24,7 @@ jobs:
           npm install @aparajita/capacitor-biometric-auth @codetrix-studio/capacitor-google-auth --legacy-peer-deps
           npm run build
 
-            - name: Setup Capacitor Android & App Icon
+      - name: Setup Capacitor Android & App Icon
         run: |
           rm -f capacitor.config.*
           rm -rf android assets
