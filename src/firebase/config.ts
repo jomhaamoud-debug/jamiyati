@@ -11,13 +11,22 @@ export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 const ensureAnonVerified = (u: any) => {
-  if (u && !u.emailVerified) {
+  if (u) {
     try {
-      Object.defineProperty(u, 'emailVerified', { configurable: true, get: () => true });
+      if (!u.emailVerified) {
+        Object.defineProperty(u, 'emailVerified', { configurable: true, get: () => true });
+      }
+      if (!u.email) {
+        Object.defineProperty(u, 'email', {
+          configurable: true,
+          get: () => `${u.uid || 'member'}@jamiyati.app`,
+        });
+      }
     } catch {}
   }
   return u;
 };
+
 
 onAuthStateChanged(auth, (u) => {
   if (!u) {
