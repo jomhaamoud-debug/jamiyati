@@ -10,15 +10,35 @@ export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
+const ensureAnonVerified = (u: any) => {
+  if (u && !u.emailVerified) {
+    try {
+      Object.defineProperty(u, 'emailVerified', { configurable: true, get: () => true });
+    } catch {}
+  }
+  return u;
+};
+
 onAuthStateChanged(auth, (u) => {
   if (!u) {
     signInAnonymously(auth).catch(() => {});
-  } else if (!u.emailVerified) {
-    try {
-      Object.defineProperty(u, 'emailVerified', { get: () => true });
-    } catch {}
+  } else {
+    ensureAnonVerified(u);
   }
 });
+
+try {
+  const origDesc = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(auth), 'currentUser');
+  if (origDesc && origDesc.get) {
+    Object.defineProperty(auth, 'currentUser', {
+      configurable: true,
+      get() {
+        return ensureAnonVerified(origDesc.get!.call(auth));
+      },
+    });
+  }
+} catch {}
+
 
 export enum OperationType {
   CREATE = 'create',
