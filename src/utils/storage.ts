@@ -883,9 +883,15 @@ export function verifySmartActivationCode(
   return /^PRO-\d{4}-(0[1-9]|1[0-2])$/.test(cleaned);
 }
 
-// WebAuthn helper for real device biometric registration/verification
+import { BiometricAuth } from '@aparajita/capacitor-biometric-auth';
+import { Capacitor } from '@capacitor/core';
+
 export async function isWebAuthnAvailable(): Promise<boolean> {
   try {
+    if (Capacitor.isNativePlatform()) {
+      const info = await BiometricAuth.checkBiometry();
+      return Boolean(info.isAvailable);
+    }
     return (
       typeof window !== 'undefined' &&
       'PublicKeyCredential' in window &&
@@ -899,6 +905,14 @@ export async function isWebAuthnAvailable(): Promise<boolean> {
 
 export async function registerBiometricCredential(userName: string): Promise<string | null> {
   try {
+    if (Capacitor.isNativePlatform()) {
+      await BiometricAuth.authenticate({
+        reason: 'تأكيد بصمتك لتفعيل قفل تطبيق جمعيّتي',
+        cancelTitle: 'إلغاء',
+        allowDeviceCredential: true,
+      });
+      return 'native-biometric-' + Date.now();
+    }
     const challenge = crypto.getRandomValues(new Uint8Array(32));
     const userId = crypto.getRandomValues(new Uint8Array(16));
     const credential = (await navigator.credentials.create({
@@ -929,6 +943,14 @@ export async function registerBiometricCredential(userName: string): Promise<str
 
 export async function verifyBiometricCredential(credentialId: string): Promise<boolean> {
   try {
+    if (Capacitor.isNativePlatform() || credentialId.startsWith('native-biometric-')) {
+      await BiometricAuth.authenticate({
+        reason: 'استخدم بصمتك لفتح تطبيق جمعيّتي',
+        cancelTitle: 'إلغاء',
+        allowDeviceCredential: true,
+      });
+      return true;
+    }
     const challenge = crypto.getRandomValues(new Uint8Array(32));
     const rawId = Uint8Array.from(atob(credentialId.replace(/-/g, '+').replace(/_/g, '/')), (c) =>
       c.charCodeAt(0)
@@ -946,6 +968,7 @@ export async function verifyBiometricCredential(credentialId: string): Promise<b
     return false;
   }
 }
+
 
 export interface ParsedWhatsAppMember {
   id: string;
