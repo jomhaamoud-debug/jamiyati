@@ -1,5 +1,7 @@
 import { GroupData, GroupMember, PersistedState, UserSession } from '../types';
 import { DEVELOPER_WHATSAPP } from '../i18n';
+import { BiometricAuth } from '@aparajita/capacitor-biometric-auth';
+import { Capacitor } from '@capacitor/core';
 
 const STORAGE_KEY = 'jamiyati_state_v1';
 const PREFS_KEY = 'jamiyati_prefs_v1';
@@ -883,8 +885,8 @@ export function verifySmartActivationCode(
   return /^PRO-\d{4}-(0[1-9]|1[0-2])$/.test(cleaned);
 }
 
-import { BiometricAuth } from '@aparajita/capacitor-biometric-auth';
-import { Capacitor } from '@capacitor/core';
+
+
 
 export async function isWebAuthnAvailable(): Promise<boolean> {
   try {
