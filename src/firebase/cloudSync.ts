@@ -249,7 +249,8 @@ export async function signInWithGoogleCloud(displayNameHint?: string, phoneHint?
         displayName: safeName,
         ...(safePhone ? { phone: safePhone } : {}),
         updatedAt: serverTimestamp(),
-      }
+        });
+    
     }
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, `users/${user.uid}`);
