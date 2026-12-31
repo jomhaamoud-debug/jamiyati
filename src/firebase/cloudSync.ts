@@ -222,49 +222,7 @@ export async function appendCloudAuditLog(
   }
 }
 
-import { signInWithRedirect, getRedirectResult } from 'firebase/auth';
-import { Capacitor } from '@capacitor/core';
-
 export async function signInWithGoogleCloud(displayNameHint?: string, phoneHint?: string): Promise<User> {
-  if (Capacitor.isNativePlatform()) {
-    const redirectRes = await getRedirectResult(auth).catch(() => null);
-    if (!redirectRes || !redirectRes.user) {
-      await signInWithRedirect(auth, googleProvider);
-      return new Promise(() => {});
-    }
-    const user = redirectRes.user;
-    if (!user.emailVerified) {
-      throw new Error('EMAIL_NOT_VERIFIED');
-    }
-    const userRef = doc(db, 'users', user.uid);
-    try {
-      const snap = await getDoc(userRef);
-      const safeName = sanitizePlainText(displayNameHint || user.displayName || 'عضو جمعيّتي', 80) || 'Member';
-      const safePhone = phoneHint ? normalizeLibyanPhone(phoneHint).slice(0, 20) : '';
-      const safeEmail = (user.email || '').slice(0, 160);
-      if (!snap.exists()) {
-        await setDoc(userRef, {
-          uid: user.uid,
-          displayName: safeName,
-          email: safeEmail,
-          ...(safePhone ? { phone: safePhone } : {}),
-          role: 'member',
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-      } else {
-        await updateDoc(userRef, {
-          displayName: safeName,
-          ...(safePhone ? { phone: safePhone } : {}),
-          updatedAt: serverTimestamp(),
-        });
-      }
-    } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, `users/${user.uid}`);
-    }
-    return user;
-  }
-
   const cred = await signInWithPopup(auth, googleProvider);
   const user = cred.user;
   if (!user.emailVerified) {
@@ -296,6 +254,9 @@ export async function signInWithGoogleCloud(displayNameHint?: string, phoneHint?
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, `users/${user.uid}`);
   }
+  return user;
+}
+
   return user;
 }
 
