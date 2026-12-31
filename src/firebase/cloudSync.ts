@@ -18,8 +18,8 @@ import {
   writeBatch,
   type Timestamp,
 } from 'firebase/firestore';
-import { signInWithPopup, signInWithRedirect, signOut, type User } from 'firebase/auth';
-import {
+import { signInWithPopup, signInWithRedirect, signOut, signInAnonymously, onAuthStateChanged, type User } from 'firebase/auth';
+
   
   AuditLogAction,
   AuditLogEntry,
@@ -45,6 +45,13 @@ import {
   handleFirestoreError,
   OperationType,
 } from './config';
+if (auth) {
+  onAuthStateChanged(auth, (u) => {
+    if (!u) {
+      signInAnonymously(auth).catch(() => {});
+    }
+  });
+}
 
 export const DEVELOPER_VERIFIED_EMAIL = 'jummhaamoudshraqi@gmail.com';
 
