@@ -1,3 +1,6 @@
+import { GoogleAuth } from '@codetrix-studio/capacitor-google-auth';
+import { GoogleAuthProvider, signInWithCredential } from 'firebase/auth';
+import { Capacitor } from '@capacitor/core';
 import {
   arrayUnion,
   collection,
@@ -223,9 +226,19 @@ export async function appendCloudAuditLog(
 }
 
 export async function signInWithGoogleCloud(displayNameHint?: string, phoneHint?: string): Promise<User> {
-  const cred = await signInWithPopup(auth, googleProvider);
-  const user = cred.user;
+  let user: User;
+  if (Capacitor.isNativePlatform()) {
+    await GoogleAuth.initialize();
+    const gUser = await GoogleAuth.signIn();
+    const credential = GoogleAuthProvider.credential(gUser.authentication.idToken);
+    const cred = await signInWithCredential(auth, credential);
+    user = cred.user;
+  } else {
+    const cred = await signInWithPopup(auth, googleProvider);
+    user = cred.user;
+  }
   if (!user.emailVerified) {
+    
     throw new Error('EMAIL_NOT_VERIFIED');
   }
   const userRef = doc(db, 'users', user.uid);
