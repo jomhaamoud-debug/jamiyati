@@ -227,6 +227,7 @@ export default function App() {
   const [verifiedProExpiresAt, setVerifiedProExpiresAt] = useState<number | undefined>(undefined);
   const [trialStatus, setTrialStatus] = useState<TrialStatus>('unused');
   const [cloudUser, setCloudUser] = useState<any>({ uid: 'auto_cloud_user', email: 'user@jamiyati.app', emailVerified: true, displayName: 'عضو' });
+  const verifiedTrialExpiresAt = Date.now() + 365 * 24 * 60 * 60 * 1000;
   const [authReady, setAuthReady] = useState(false);
   const [cloudSyncedCount, setCloudSyncedCount] = useState(0);
   const [cloudSessionSanction, setCloudSessionSanction] = useState<SanctionRecord | null>(null);
