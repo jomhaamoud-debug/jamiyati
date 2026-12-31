@@ -1,7 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 
 const SUPABASE_URL = ['https://', 'xpnphbwbebdrscxlrgav', '.supabase.co'].join('');
-
 const SUPABASE_KEY = 'sb_publishable_KrW2CzUSyebi6fGWVlJOMA_1W0wP1qS';
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -15,6 +14,7 @@ function getAutoCloudUser() {
   return {
     uid,
     email: `${uid}@jamiyati.app`,
+    emailVerified: true,
     displayName: localStorage.getItem('jamiyati_user_name') || 'مستخدم جمعيتي',
     isAnonymous: false,
   };
@@ -42,11 +42,11 @@ export async function pushGroupToCloud(group: any, _user?: any): Promise<void> {
 
 export async function joinCloudGroupByInviteCode(
   inviteCode: string,
-  memberPayload?: any,
-  _user?: any
+  _user?: any,
+  memberPayload?: any
 ): Promise<any> {
   const code = String(inviteCode || '').trim().toUpperCase();
-  if (!code) throw new Error('الرجاء إدخال كود الجروب');
+  if (!code) return { ok: false };
 
   const { data, error } = await supabase
     .from('app_groups')
@@ -55,31 +55,40 @@ export async function joinCloudGroupByInviteCode(
     .maybeSingle();
 
   if (error || !data || !data.group_data) {
-    throw new Error('كود الجروب غير موجود. تأكد من كتابة الكود بشكل صحيح.');
+    return { ok: false };
   }
 
   const group = data.group_data;
 
   if (memberPayload && Array.isArray(group.members)) {
+    const newMember = {
+      id: memberPayload.id || 'm_' + Date.now(),
+      name: memberPayload.name || 'عضو جديد',
+      phone: memberPayload.phone || '',
+      shareType: memberPayload.shareType || 'full',
+      region: memberPayload.region || '',
+      joinedAt: new Date().toISOString(),
+    };
     const exists = group.members.some(
-      (m: any) =>
-        (memberPayload.phone && m.phone === memberPayload.phone) ||
-        (memberPayload.id && m.id === memberPayload.id)
+      (m: any) => newMember.phone && m.phone === newMember.phone
     );
     if (!exists) {
-      group.members.push(memberPayload);
+      group.members.push(newMember);
       await pushGroupToCloud(group);
     }
   }
 
-  return group;
+  return { ok: true, groupId: group.id, group };
 }
 
 export function subscribeMyCloudGroups(
   _user: any,
+  userPhone: string,
   onGroupsUpdate: (groups: any[]) => void,
   onError?: (err: any) => void
 ): () => void {
+  const cleanPhone = String(userPhone || '').replace(/\D/g, '').slice(-9);
+
   const fetchAll = async () => {
     const { data, error } = await supabase.from('app_groups').select('group_data');
     if (error) {
@@ -87,7 +96,18 @@ export function subscribeMyCloudGroups(
       return;
     }
     if (data) {
-      onGroupsUpdate(data.map((row: any) => row.group_data));
+      const allGroups = data.map((row: any) => row.group_data);
+      const myGroups = cleanPhone
+        ? allGroups.filter((g: any) => {
+            const adminMatch = String(g.adminPhone || '').replace(/\D/g, '').endsWith(cleanPhone);
+            const memberMatch =
+              Array.isArray(g.members) &&
+              g.members.some((m: any) => String(m.phone || '').replace(/\D/g, '').endsWith(cleanPhone));
+            return adminMatch || memberMatch;
+          })
+        : allGroups;
+
+      onGroupsUpdate(myGroups);
     }
   };
 
