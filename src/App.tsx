@@ -24,6 +24,7 @@ import {
   XCircle,
   MessageSquare,
 } from 'lucide-react';
+import { OnboardingModal } from './components/OnboardingModal';
 import {
   AppSettings,
   ArchivedCycle,
@@ -4824,6 +4825,7 @@ export default function App() {
       {activeGroup && (
         <PrintableStatement lang={lang} group={activeGroup} isGroupAdmin={isActualGroupAdmin} />
       )}
+            <OnboardingModal lang={lang} />
     </div>
   );
 }
