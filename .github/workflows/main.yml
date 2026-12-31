@@ -28,7 +28,13 @@ jobs:
           rm -f capacitor.config.*
           rm -rf android
           npm install @capacitor/core @capacitor/cli @capacitor/android --legacy-peer-deps
-          npx cap init "Jamiyati" "ly.jamiyati.app" --web-dir dist
+          cat << 'EOF' > capacitor.config.json
+          {
+            "appId": "ly.jamiyati.app",
+            "appName": "Jamiyati",
+            "webDir": "dist"
+          }
+          EOF
           npx cap add android
           npx cap sync android
 
