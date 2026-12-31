@@ -3345,15 +3345,17 @@ export default function App() {
             ? 'تم توثيق الحساب وتفعيل المزامنة السحابية بين الهواتف ✅'
             : 'Google account verified and cloud sync enabled ✅',
       };
-    } catch {
-      return {
-        ok: false,
-        message:
-          lang === 'ar'
-            ? 'تم إلغاء تسجيل الدخول أو تعذر الاتصال بخدمة Google.'
-            : 'Google sign-in was cancelled or unavailable.',
-      };
-    }
+      } catch (err: any) {
+    const detail = err?.message || err?.code || err?.error || JSON.stringify(err) || '';
+    return {
+      ok: false,
+      message:
+        lang === 'ar'
+          ? `تعذر الاتصال بـ Google: ${detail}`
+          : `Google sign-in error: ${detail}`,
+    };
+  }
+
   };
 
   const handleCloudSignOut = async () => {
