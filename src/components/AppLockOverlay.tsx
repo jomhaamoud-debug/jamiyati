@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Fingerprint, Lock, X } from 'lucide-react';
 import { Language } from '../types';
 import { verifyBiometricCredential } from '../utils/storage';
+import { Capacitor } from '@capacitor/core';
+import { BiometricAuth } from '@aparajita/capacitor-biometric-auth';
 import { BrandLogo } from './BrandMark';
 
 interface AppLockOverlayProps {
@@ -47,29 +49,50 @@ export const AppLockOverlay: React.FC<AppLockOverlayProps> = ({
     }
   };
 
-  const handleBiometric = async () => {
-    if (!webAuthnCredentialId) {
-      setError(
-        lang === 'ar'
-          ? 'لم يتم ربط بصمة الهاتف بعد — أدخل الرمز السري (الافتراضي: 1234).'
-          : 'Biometrics not registered yet — please enter your PIN (default: 1234).'
-      );
-      return;
-    }
+    const handleBiometric = async () => {
     setBioBusy(true);
     setError('');
-    const ok = await verifyBiometricCredential(webAuthnCredentialId);
-    setBioBusy(false);
-    if (ok) {
-      onUnlock(expectedPin);
-    } else {
+    try {
+      if (Capacitor.isNativePlatform()) {
+        await BiometricAuth.authenticate({
+          reason: lang === 'ar' ? 'ضع بصمتك لفتح تطبيق جمعيّتي' : 'Authenticate to unlock Jamiyati',
+          cancelTitle: lang === 'ar' ? 'استخدام الرمز السري (PIN)' : 'Use PIN instead',
+          allowDeviceCredential: true,
+        });
+        setBioBusy(false);
+        onUnlock(expectedPin);
+        return;
+      }
+      if (!webAuthnCredentialId) {
+        setBioBusy(false);
+        setError(
+          lang === 'ar'
+            ? 'استخدم لوحة الأرقام لإدخال الرمز السري (PIN).'
+            : 'Please enter your PIN code.'
+        );
+        return;
+      }
+      const ok = await verifyBiometricCredential(webAuthnCredentialId);
+      setBioBusy(false);
+      if (ok) {
+        onUnlock(expectedPin);
+      } else {
+        setError(
+          lang === 'ar'
+            ? 'تعذر التحقق من البصمة. يمكنك استخدام الرمز السري.'
+            : 'Biometric verification canceled or failed. Use your PIN.'
+        );
+      }
+    } catch {
+      setBioBusy(false);
       setError(
         lang === 'ar'
-          ? 'تعذر التحقق من البصمة. استخدم الرمز السري.'
-          : 'Biometric verification canceled or failed. Use your PIN.'
+          ? 'تم إلغاء البصمة — أدخل الرمز السري (PIN) للدخول.'
+          : 'Biometric canceled — enter your PIN to unlock.'
       );
     }
   };
+
 
   const digits = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'];
 
