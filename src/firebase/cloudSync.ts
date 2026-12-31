@@ -18,8 +18,8 @@ import {
   writeBatch,
   type Timestamp,
 } from 'firebase/firestore';
-import { signInWithPopup, signOut, type User } from 'firebase/auth';
-import {
+import { signInWithPopup, signInWithRedirect, signOut, type User } from 'firebase/auth';
+
   AuditLogAction,
   AuditLogEntry,
   ChatMessage,
@@ -227,19 +227,19 @@ export async function appendCloudAuditLog(
 
 export async function signInWithGoogleCloud(displayNameHint?: string, phoneHint?: string): Promise<User> {
   let user: User;
-  if (Capacitor.isNativePlatform()) {
-    await GoogleAuth.initialize({ clientId: ['448902792497-ib241758btcmnm6vkqcnvaqcrfirah7t', 'apps', 'googleusercontent', 'com'].join('.'), scopes: ['profile', 'email'], grantOfflineAccess: true });
-    
-    const gUser = await GoogleAuth.signIn();
-    const credential = GoogleAuthProvider.credential(gUser.authentication.idToken);
-    const cred = await signInWithCredential(auth, credential);
-    user = cred.user;
-  } else {
+  try {
     const cred = await signInWithPopup(auth, googleProvider);
     user = cred.user;
+  } catch (popupErr: any) {
+    if (popupErr?.code === 'auth/popup-blocked' || popupErr?.code === 'auth/operation-not-supported-in-this-environment') {
+      await signInWithRedirect(auth, googleProvider);
+      throw new Error('جاري التوجيه لصفحة تسجيل الدخول...');
+    }
+    throw popupErr;
   }
-  if (!user.emailVerified) {
-    
+
+      if (!user.emailVerified) {
+        
     throw new Error('EMAIL_NOT_VERIFIED');
   }
   const userRef = doc(db, 'users', user.uid);
