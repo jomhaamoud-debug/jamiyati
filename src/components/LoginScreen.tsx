@@ -27,7 +27,7 @@ import {
   normalizeLibyanPhone,
 } from '../utils/storage';
 import { containsUnsafeMarkup, sanitizePlainText } from '../utils/security';
-
+import { OnboardingModal } from './OnboardingModal';
 interface LoginScreenProps {
   lang: Language;
   onToggleLang: () => void;
@@ -639,6 +639,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       </main>
 
       <CopyrightFooter lang={lang} />
+            <OnboardingModal lang={lang} />
+  
     </div>
   );
 };
