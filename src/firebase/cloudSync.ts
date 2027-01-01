@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 
-const SUPABASE_URL = ['https://', 'jamiyati-iota', '.vercel.app/sb'].join('');
+const SUPABASE_URL = ['https://', 'xpnhbwebdrscxlrgav', '.supabase.co'].join('');
 const SUPABASE_KEY = 'sb_publishable_KrW2CrU5yeb16fGWv1JOWA_1WQwPIq5';
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
