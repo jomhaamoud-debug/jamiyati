@@ -262,6 +262,13 @@ export default function App() {
     setCloudUser({ uid: 'auto_cloud_user', email: 'user@jamiyati.app', emailVerified: true, displayName: 'عضو' });
     setAuthReady(true);
   }, []);
+    useEffect(() => {
+    if (Array.isArray(state.groups) && state.groups.length > 0) {
+      state.groups.forEach((g) => {
+        void pushGroupToCloud(g, cloudUser);
+      });
+    }
+  }, [state.groups]);
   
 
   // Subscribe to live cloud circles when signed in to verified Google Auth
