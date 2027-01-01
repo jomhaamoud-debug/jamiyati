@@ -2115,6 +2115,7 @@ export default function App() {
     updateActiveGroup((g) => ({
       ...g,
       messages: g.messages.filter((m) => m.id !== msgId),
+         deletedMessageIds: Array.from(new Set([...(g.deletedMessageIds || []), msgId])),
       trash: [{ message: msgToRemove, deletedAt: Date.now() }, ...g.trash],
     }));
 
@@ -2140,6 +2141,7 @@ export default function App() {
       return {
         ...g,
         messages: restored,
+              deletedMessageIds: (g.deletedMessageIds || []).filter((id) => id !== msgId),
         trash: g.trash.filter((tItem) => tItem.message.id !== msgId),
       };
     });
