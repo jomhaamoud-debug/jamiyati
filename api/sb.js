@@ -7,7 +7,12 @@ export default async function handler(req, res) {
     return res.status(204).end();
   }
 
-  const rawPath = req.url.replace(/^\/(api\/)?sb/, '');
+  const u = new URL(req.url, 'http://localhost');
+  const p = u.searchParams.get('path') || '';
+  u.searchParams.delete('path');
+  const qs = u.searchParams.toString();
+  const rawPath = '/' + p + (qs ? '?' + qs : '');
+
   const host = ['xpnhbwebdrscxlrgav', '.supabase.co'].join('');
   const targetUrl = `https://${host}${rawPath}`;
 
