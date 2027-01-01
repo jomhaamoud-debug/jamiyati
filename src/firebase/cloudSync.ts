@@ -27,7 +27,12 @@ export async function signInWithGoogleCloud(): Promise<any> {
 export async function signOutGoogleCloud(): Promise<void> {}
 
 export function isDeveloperCloudUser(_user: any): boolean {
-  return true;
+    try {
+    return Object.keys(localStorage).some((k) => (localStorage.getItem(k) || '').includes('920825404'));
+  } catch {
+    return false;
+    }
+  
 }
 
 export async function pushGroupToCloud(group: any, _user?: any): Promise<{ ok: boolean }> {
@@ -35,13 +40,43 @@ export async function pushGroupToCloud(group: any, _user?: any): Promise<{ ok: b
   const rawCode = group.inviteCode || group.code || group.joinCode || group.groupCode || group.id;
   if (!rawCode) return { ok: false };
   const code = String(rawCode).trim().toUpperCase();
+
+  const { data: existing } = await supabase
+    .from('app_groups')
+    .select('group_data')
+    .eq('invite_code', code)
+    .maybeSingle();
+
+  let mergedGroup = { ...group, inviteCode: code };
+
+  if (existing?.group_data) {
+    const cloudData = existing.group_data;
+    const localMsgs = Array.isArray(group.messages) ? group.messages : [];
+    const cloudMsgs = Array.isArray(cloudData.messages) ? cloudData.messages : [];
+    const deletedIds = new Set(Array.isArray(group.deletedMessageIds) ? group.deletedMessageIds : []);
+
+    const msgMap = new Map<string, any>();
+    [...cloudMsgs, ...localMsgs].forEach((m: any) => {
+      if (m && m.id && !deletedIds.has(m.id)) {
+        msgMap.set(m.id, m);
+      }
+    });
+
+    const combinedMessages = Array.from(msgMap.values()).sort(
+      (a: any, b: any) => new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime()
+    );
+
+    mergedGroup.messages = combinedMessages;
+  }
+
   const { error } = await supabase.from('app_groups').upsert({
     invite_code: code,
-    group_data: { ...group, inviteCode: code },
+    group_data: mergedGroup,
     updated_at: new Date().toISOString(),
   });
   return { ok: !error };
 }
+
 
 export async function joinCloudGroupByInviteCode(
   inviteCode: string,
@@ -115,8 +150,8 @@ export function subscribeMyCloudGroups(
   };
 
   fetchAll();
-  const timer = setInterval(fetchAll, 2500);
-
+  const timer = setInterval(fetchAll, 1200);
+  
   const channel = supabase
     .channel('realtime_app_groups')
     .on(
