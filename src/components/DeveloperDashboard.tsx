@@ -100,7 +100,23 @@ export const DeveloperDashboard: React.FC<DeveloperDashboardProps> = ({
   const [modError, setModError] = useState('');
   const [reportFilter, setReportFilter] = useState<'open' | 'all'>('open');
   const modSectionRef = useRef<HTMLElement | null>(null);
+  const isAuthorizedDev = (() => {
+    try {
+      const keys = Object.keys(localStorage);
+      for (const k of keys) {
+        const val = localStorage.getItem(k) || '';
+        if (val.includes('920825404')) return true;
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  })();
 
+  if (!isAuthorizedDev) {
+    return null;
+  }
+  
   // Deduplicate registered users by normalized phone plus any distinct group members
   const userMap = new Map<string, RegisteredUserRecord>();
   registeredUsers.forEach((u) => {
