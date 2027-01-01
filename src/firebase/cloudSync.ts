@@ -40,7 +40,10 @@ export async function pushGroupToCloud(group: any, _user?: any): Promise<{ ok: b
   const rawCode = group.inviteCode || group.code || group.joinCode || group.groupCode || group.id;
   if (!rawCode) return { ok: false };
   const code = String(rawCode).trim().toUpperCase();
-
+  if (Array.isArray(group.messages)) {
+    localRecentMsgs.set(code, group.messages);
+  }
+  
   const { data: existing } = await supabase
     .from('app_groups')
     .select('group_data')
@@ -119,6 +122,9 @@ export async function joinCloudGroupByInviteCode(
   return { ok: true, groupId: group.id, group };
 }
 
+const localRecentMsgs = new Map<string, any[]>();
+let lastCloudSignature = '';
+
 export function subscribeMyCloudGroups(
   _user: any,
   userPhone: string,
@@ -127,14 +133,48 @@ export function subscribeMyCloudGroups(
 ): () => void {
   const cleanPhone = String(userPhone || '').replace(/\D/g, '').slice(-9);
 
-  const fetchAll = async () => {
+  const fetchAll = async (force = false) => {
+    const { data: meta, error: metaErr } = await supabase
+      .from('app_groups')
+      .select('invite_code, updated_at');
+
+    if (metaErr) {
+      if (onError) onError(metaErr);
+      return;
+    }
+
+    const sig = (meta || []).map((r: any) => `${r.invite_code}:${r.updated_at}`).join('|');
+    if (!force && sig === lastCloudSignature) return;
+    lastCloudSignature = sig;
+
     const { data, error } = await supabase.from('app_groups').select('group_data');
     if (error) {
       if (onError) onError(error);
       return;
     }
+
     if (data) {
-      const allGroups = data.map((row: any) => row.group_data);
+      const allGroups = data.map((row: any) => {
+        const g = row.group_data;
+        if (!g) return g;
+        const code = String(g.inviteCode || g.code || g.id || '').trim().toUpperCase();
+        const cached = localRecentMsgs.get(code) || [];
+        const cloudMsgs = Array.isArray(g.messages) ? g.messages : [];
+        const deletedIds = new Set(Array.isArray(g.deletedMessageIds) ? g.deletedMessageIds : []);
+
+        const msgMap = new Map<string, any>();
+        [...cloudMsgs, ...cached].forEach((m: any) => {
+          if (m && m.id && !deletedIds.has(m.id)) {
+            msgMap.set(m.id, m);
+          }
+        });
+
+        g.messages = Array.from(msgMap.values()).sort(
+          (a: any, b: any) => new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime()
+        );
+        return g;
+      });
+
       const myGroups = cleanPhone
         ? allGroups.filter((g: any) => {
             const adminMatch = String(g.adminPhone || '').replace(/\D/g, '').endsWith(cleanPhone);
@@ -149,17 +189,16 @@ export function subscribeMyCloudGroups(
     }
   };
 
-  fetchAll();
-  const timer = setInterval(fetchAll, 700);
-  
-  
+  fetchAll(true);
+  const timer = setInterval(() => fetchAll(false), 1500);
+
   const channel = supabase
     .channel('realtime_app_groups')
     .on(
       'postgres_changes',
       { event: '*', schema: 'public', table: 'app_groups' },
       () => {
-        fetchAll();
+        fetchAll(true);
       }
     )
     .subscribe();
@@ -169,6 +208,7 @@ export function subscribeMyCloudGroups(
     supabase.removeChannel(channel);
   };
 }
+
 
 export async function updateCloudLiveDraw(
   inviteCode: string,
