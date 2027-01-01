@@ -166,12 +166,15 @@ export async function pushGroupToCloud(group: any, _user?: any): Promise<{ ok: b
   ]);
 
   const { error } = await supabase.from('app_groups').upsert({
-    invite_code: code,
-    group_data: mergedGroup,
-    updated_at: new Date().toISOString(),
-  });
+  invite_code: code,
+  group_data: mergedGroup,
+  updated_at: new Date().toISOString(),
+});
+if (error) {
+  alert('خطأ رفع الجمعية: ' + error.message);
+}
+return { ok: !error };
 
-  return { ok: !error };
 }
 
 export async function joinCloudGroupByInviteCode(
@@ -183,8 +186,11 @@ export async function joinCloudGroupByInviteCode(
   const extracted = rawInput.match(/JM-?[A-Z0-9]{4,8}/)?.[0] || rawInput;
   const codeNoDash = extracted.replace(/[^A-Z0-9]/g, '');
   if (!codeNoDash) return { ok: false, reason: 'EMPTY_CODE' };
-
-  const { data: allRows } = await supabase.from('app_groups').select('invite_code, group_data');
+  const { data: allRows, error: fetchErr } = await supabase.from('app_groups').select('invite_code, group_data');
+if (fetchErr) {
+  alert('خطأ قراءة السحابة: ' + fetchErr.message);
+}
+  
   const found = (allRows || []).find((r: any) => {
     const g = r.group_data || {};
     const candidates = [r.invite_code, g.inviteCode, g.code, g.joinCode, g.groupCode]
@@ -194,7 +200,10 @@ export async function joinCloudGroupByInviteCode(
   });
 
   if (!found?.group_data) {
+        alert(`الكود المطلوب: ${codeNoDash} | عدد الجمعيات في السحابة: ${(allRows || []).length}`);
+    
     return { ok: false, reason: 'NOT_FOUND' };
+        
   }
 
   const code = String(found.invite_code || found.group_data.inviteCode || extracted).trim().toUpperCase();
