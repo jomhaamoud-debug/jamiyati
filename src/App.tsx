@@ -1336,17 +1336,28 @@ export default function App() {
               shareType: payload.shareType,
               region: payload.region,
             });
-            if (res.ok) {
-              setState((prev) => ({ ...prev, activeGroupId: res.groupId }));
-              showToast({
-                kind: 'success',
-                message:
-                  lang === 'ar'
-                    ? 'تم الانضمام إلى الجمعية السحابية بنجاح ✅'
-                    : 'Joined the cloud circle successfully ✅',
-              });
-            } else {
-              showToast({
+            
+                        if (res.ok) {
+            const joinedGrp = res.group;
+            setState((prev) => {
+              const nextGroups = joinedGrp
+                ? [joinedGrp, ...prev.groups.filter((g) => g.id !== joinedGrp.id && g.inviteCode !== joinedGrp.inviteCode)]
+                : prev.groups;
+              return {
+                ...prev,
+                groups: nextGroups,
+                activeGroupId: joinedGrp?.id || (res as any).groupId || prev.activeGroupId,
+              };
+            });
+            showToast({
+              kind: 'success',
+              message:
+                lang === 'ar'
+                  ? '✅ تم الانضمام إلى الجمعية السحابية بنجاح!'
+                  : 'Joined the cloud circle successfully ✅.',
+            });
+          }
+
                 kind: 'warning',
                 message:
                   lang === 'ar'
