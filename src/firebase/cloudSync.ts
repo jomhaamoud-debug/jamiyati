@@ -143,10 +143,15 @@ export async function joinCloudGroupByInviteCode(
       joinedAt: new Date().toISOString(),
     };
 
-    if (!exists) {
+        if (!exists) {
       group.members.push(newMember);
-      await pushGroupToCloud(group);
-    }
+      await supabase.from('app_groups').upsert({
+        invite_code: code,
+        group_data: group,
+        updated_at: new Date().toISOString(),
+      });
+        }
+      
   }
 
 
@@ -209,7 +214,7 @@ export function subscribeMyCloudGroups(
   };
 
   fetchAll(true);
-  const timer = setInterval(() => fetchAll(false), 1500);
+  const timer = setInterval(() => fetchAll(false), 600);
 
   const channel = supabase
     .channel('realtime_app_groups')
