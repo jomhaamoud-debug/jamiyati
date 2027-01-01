@@ -50,7 +50,7 @@ export async function pushGroupToCloud(group: any, _user?: any): Promise<{ ok: b
     .eq('invite_code', code)
     .maybeSingle();
 
-  let mergedGroup = { ...group, inviteCode: code };
+    let mergedGroup = { ...group, inviteCode: code };
 
   if (existing?.group_data) {
     const cloudData = existing.group_data;
@@ -65,11 +65,30 @@ export async function pushGroupToCloud(group: any, _user?: any): Promise<{ ok: b
       }
     });
 
-    const combinedMessages = Array.from(msgMap.values()).sort(
+    mergedGroup.messages = Array.from(msgMap.values()).sort(
       (a: any, b: any) => new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime()
     );
 
-    mergedGroup.messages = combinedMessages;
+    const kickedIds = new Set([
+      ...(Array.isArray(group.kickedMemberIds) ? group.kickedMemberIds : []),
+      ...(Array.isArray(cloudData.kickedMemberIds) ? cloudData.kickedMemberIds : []),
+    ]);
+    mergedGroup.kickedMemberIds = Array.from(kickedIds);
+
+    const cloudMembers = Array.isArray(cloudData.members) ? cloudData.members : [];
+    const localMembers = Array.isArray(group.members) ? group.members : [];
+    const memberMap = new Map<string, any>();
+    [...cloudMembers, ...localMembers].forEach((mem: any) => {
+      if (!mem) return;
+      const key = String(mem.phone || mem.id || '').replace(/\D/g, '').slice(-9) || mem.id;
+      if (!key || kickedIds.has(mem.id) || kickedIds.has(key)) return;
+      if (!memberMap.has(key)) {
+        memberMap.set(key, mem);
+      } else {
+        memberMap.set(key, { ...memberMap.get(key), ...mem });
+      }
+    });
+    mergedGroup.members = Array.from(memberMap.values());
   }
 
   const { error } = await supabase.from('app_groups').upsert({
@@ -101,23 +120,35 @@ export async function joinCloudGroupByInviteCode(
 
   const group = data.group_data;
 
-  if (memberPayload && Array.isArray(group.members)) {
+    if (memberPayload && Array.isArray(group.members)) {
+    const maxAllowed = group.isPro || group.plan === 'pro' ? 100 : 10;
+    const cleanNewPhone = String(memberPayload.phone || '').replace(/\D/g, '').slice(-9);
+    const exists = group.members.some(
+      (m: any) => cleanNewPhone && String(m.phone || '').replace(/\D/g, '').slice(-9) === cleanNewPhone
+    );
+
+    if (!exists && group.members.length >= maxAllowed) {
+      return {
+        ok: false,
+        reason: maxAllowed === 10 ? 'FREE_LIMIT_10' : 'PRO_LIMIT_100',
+      };
+    }
+
     const newMember = {
-      id: memberPayload.id || 'm_' + Date.now(),
+      id: memberPayload.id || 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
       name: memberPayload.name || 'عضو جديد',
       phone: memberPayload.phone || '',
       shareType: memberPayload.shareType || 'full',
       region: memberPayload.region || '',
       joinedAt: new Date().toISOString(),
     };
-    const exists = group.members.some(
-      (m: any) => newMember.phone && m.phone === newMember.phone
-    );
+
     if (!exists) {
       group.members.push(newMember);
       await pushGroupToCloud(group);
     }
   }
+
 
   return { ok: true, groupId: group.id, group };
 }
@@ -134,19 +165,7 @@ export function subscribeMyCloudGroups(
   const cleanPhone = String(userPhone || '').replace(/\D/g, '').slice(-9);
 
   const fetchAll = async (force = false) => {
-    const { data: meta, error: metaErr } = await supabase
-      .from('app_groups')
-      .select('invite_code, updated_at');
-
-    if (metaErr) {
-      if (onError) onError(metaErr);
-      return;
-    }
-
-    const sig = (meta || []).map((r: any) => `${r.invite_code}:${r.updated_at}`).join('|');
-    if (!force && sig === lastCloudSignature) return;
-    lastCloudSignature = sig;
-
+    
     const { data, error } = await supabase.from('app_groups').select('group_data');
     if (error) {
       if (onError) onError(error);
