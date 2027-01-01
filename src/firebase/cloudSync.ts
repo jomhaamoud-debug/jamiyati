@@ -194,11 +194,10 @@ export async function joinCloudGroupByInviteCode(
     return candidates.includes(codeNoDash);
   });
 
-  if (!found?.group_data) {
-        
-    return { ok: false, reason: 'NOT_FOUND' };
-        
-  }
+      if (!found?.group_data) {
+      if (fetchErr) { alert('CLOUD ERR: ' + (fetchErr.message || JSON.stringify(fetchErr))); }
+      return { ok: false, reason: 'NOT_FOUND' };
+      }
 
   const code = String(found.invite_code || found.group_data.inviteCode || extracted).trim().toUpperCase();
   const group = { ...found.group_data, inviteCode: code };
