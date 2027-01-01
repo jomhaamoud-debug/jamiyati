@@ -1,11 +1,17 @@
 {
+  "functions": {
+    "api/sb.js": {
+      "memory": 128,
+      "maxDuration": 10
+    }
+  },
   "rewrites": [
     {
       "source": "/sb/:path*",
       "destination": "/api/sb?path=:path*"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!api/|sb/).*)",
       "destination": "/index.html"
     }
   ]
