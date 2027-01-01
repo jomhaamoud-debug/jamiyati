@@ -4319,6 +4319,54 @@ export default function App() {
               }}
               onOpenFriendlyReminder={(m) => setFriendlyReminderMember(m)}
               onOpenMonthlySummaryWa={() => setShowMonthlySummaryWaModal(true)}
+                                  onKickMember={(memberId: string) => {
+                      if (!activeGroup) return;
+                      const target = activeGroup.members.find((m) => m.id === memberId);
+                      const cleanPhone = String(target?.phone || '').replace(/\D/g, '').slice(-9);
+                      const nextKicked = Array.from(
+                        new Set([...(activeGroup.kickedMemberIds || []), memberId, cleanPhone].filter(Boolean))
+                      );
+                      const updated = {
+                        ...activeGroup,
+                        members: activeGroup.members.filter((m) => m.id !== memberId),
+                        kickedMemberIds: nextKicked,
+                      };
+                      updateActiveGroup(() => updated);
+                      pushGroupToCloud(updated);
+                      showToast({
+                        kind: 'success',
+                        message: lang === 'ar' ? 'تم استبعاد العضو من الجمعية نهائياً.' : 'Member removed from group.',
+                      });
+                    }}
+                    onLeaveGroup={() => {
+                      if (!activeGroup) return;
+                      const cleanMyPhone = String(state.session?.phone || '').replace(/\D/g, '').slice(-9);
+                      const myMem = activeGroup.members.find(
+                        (m) =>
+                          m.isCurrentUser ||
+                          (cleanMyPhone && String(m.phone || '').replace(/\D/g, '').slice(-9) === cleanMyPhone)
+                      );
+                      if (!myMem) return;
+                      const nextKicked = Array.from(
+                        new Set([...(activeGroup.kickedMemberIds || []), myMem.id, cleanMyPhone].filter(Boolean))
+                      );
+                      const updated = {
+                        ...activeGroup,
+                        members: activeGroup.members.filter((m) => m.id !== myMem.id),
+                        kickedMemberIds: nextKicked,
+                      };
+                      pushGroupToCloud(updated);
+                      setState((prev) => ({
+                        ...prev,
+                        groups: prev.groups.filter((g) => g.id !== activeGroup.id),
+                        activeGroupId: prev.groups.find((g) => g.id !== activeGroup.id)?.id || '',
+                      }));
+                      showToast({
+                        kind: 'success',
+                        message: lang === 'ar' ? 'تمت مغادرة الجمعية بنجاح.' : 'You left the group.',
+                      });
+                    }}
+
             />
             )
           ) : (
@@ -4676,7 +4724,8 @@ export default function App() {
         />
       )}
 
-      {showLiveDrawModal && activeGroup && (
+      {(showLiveDrawModal || activeGroup?.liveDraw?.status === 'spinning') && activeGroup && (
+      
         <LiveDrawModal
           lang={lang}
           group={activeGroup}
