@@ -102,23 +102,40 @@ jobs:
             "configuration_version": "1"
           }
           EOF
-          sed -i "s|</resources>|    <string name=\"server_client_id\">${CLIENT_ID}</string>\n</resources>|g" android/app/src/main/res/values/strings.xml
+                    sed -i 's|</resources>|  <string name="server_client_id">${CLIENT_ID}</string>\n</resources>|g' android/app/src/main/res/values/strings.xml
+          sed -i 's|<uses-permission android:name="android.permission.INTERNET" />|<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />|g' android/app/src/main/AndroidManifest.xml
           MAIN_ACT=$(find android/app/src/main/java -name "MainActivity.java" | head -n 1)
           cat << 'EOF' > "$MAIN_ACT"
           package ly.jamiyati.app;
 
+          import android.Manifest;
+          import android.content.pm.PackageManager;
           import android.os.Bundle;
+          import android.webkit.PermissionRequest;
+          import android.webkit.WebChromeClient;
+          import androidx.core.app.ActivityCompat;
+          import androidx.core.content.ContextCompat;
           import com.getcapacitor.BridgeActivity;
           import com.codetrixstudio.capacitor.GoogleAuth.GoogleAuth;
 
           public class MainActivity extends BridgeActivity {
-              @Override
-              public void onCreate(Bundle savedInstanceState) {
-                  registerPlugin(GoogleAuth.class);
-                  super.onCreate(savedInstanceState);
+            @Override
+            public void onCreate(Bundle savedInstanceState) {
+              registerPlugin(GoogleAuth.class);
+              super.onCreate(savedInstanceState);
+              if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.RECORD_AUDIO}, 101);
               }
+              this.bridge.getWebView().setWebChromeClient(new WebChromeClient() {
+                @Override
+                public void onPermissionRequest(final PermissionRequest request) {
+                  runOnUiThread(() -> request.grant(request.getResources()));
+                }
+              });
+            }
           }
           EOF
+
           npx capacitor-assets generate --android || true
           npx cap sync android
 
