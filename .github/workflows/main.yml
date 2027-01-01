@@ -21,124 +21,121 @@ jobs:
       - name: Install and Build Web App
         run: |
           npm install --legacy-peer-deps
-          npm install @aparajita/capacitor-biometric-auth @codetrix-studio/capacitor-google-auth --legacy-peer-deps
+          npm install @aparajita/capacitor-biometric-auth @codetrix-studio/capacitor-google-auth
           npm run build
 
       - name: Setup Capacitor Android & App Icon
         run: |
           rm -f capacitor.config.*
           rm -rf android assets
-          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/assets --legacy-peer-deps
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/assets
           mkdir -p assets
           cp public/pwa-512x512.png assets/icon.png || true
-                  
-        cat << 'EOF' > capacitor.config.json
-        {
-          "appId": "ly.jamiyati.app",
-          "appName": "جمعيتي",
-          "webDir": "dist",
-          "server": {
-            "hostname": "localhost",
-            "androidScheme": "https",
-            "allowNavigation": [
-              "https://google.com",
-              "*.supabase.co",
-              "*.googleapis.com",
-              "localhost"
-            ]
-          },
-          "plugins": {
-            "CapacitorHttp": {
-              "enabled": true
+          cat << 'EOF' > capacitor.config.json
+          {
+            "appId": "ly.jamiyati.app",
+            "appName": "Jamiyati",
+            "webDir": "dist",
+            "server": {
+              "hostname": "localhost",
+              "androidScheme": "https",
+              "allowNavigation": [
+                "https://google.com",
+                "*.supabase.co",
+                "*.googleapis.com",
+                "localhost"
+              ]
             },
-            "GoogleAuth": {
-              "scopes": ["profile", "email"],
-              "serverClientId": "",
-              "forceCodeForRefreshToken": true
-            }
-          },
-          "android": {
-            "overrideUserAgent": "Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
-            "allowMixedContent": true
-          }
-        }
-        EOF
-        npx cap add android
-        cat << 'EOF' > android/app/google-services.json
-        {
-          "project_info": {
-            "project_number": "448902792497",
-            "project_id": "gen-lang-client-0576576342",
-            "storage_bucket": "gen-lang-client-0576576342.firebasestorage.app"
-          },
-          "client": [
-            {
-              "client_info": {
-                "mobilesdk_app_id": "1:448902792497:android:d9fad2ec6bf08a57cddc",
-                "android_client_info": {
-                  "package_name": "ly.jamiyati.app"
-                }
+            "plugins": {
+              "CapacitorHttp": {
+                "enabled": true
               },
-              "oauth_client": [
-                {
-                  "client_id": "https://googleusercontent.com",
-                  "client_type": 3
-                }
-              ],
-              "api_key": [
-                {
-                  "current_key": "AIzaSyCmpy3yAjJjEY6ROCAUC9rOuUQO_BNT-rW"
-                }
-              ],
-              "services": {
-                "appinvite_service": {
-                  "other_platform_oauth_client": [
-                    {
-                      "client_id": "https://googleusercontent.com",
-                      "client_type": 3
-                    }
-                  ]
-                }
+              "GoogleAuth": {
+                "scopes": ["profile", "email"],
+                "serverClientId": "",
+                "forceCodeForRefreshToken": true
               }
+            },
+            "android": {
+              "overrideUserAgent": "Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+              "allowMixedContent": true
             }
-          ],
-          "configuration_version": "1"
-        }
-        EOF
-        sed -i 's|<uses-permission android:name="android.permission.INTERNET" />|<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />|' android/app/src/main/AndroidManifest.xml
-        MAIN_ACT=$(find android/app/src/main/java -name "MainActivity.java" | head -n 1)
-        cat << 'EOF' > "$MAIN_ACT"
-        package ly.jamiyati.app;
-
-        import android.Manifest;
-        import android.content.pm.PackageManager;
-        import android.os.Bundle;
-        import android.webkit.PermissionRequest;
-        import android.webkit.WebChromeClient;
-        import androidx.core.app.ActivityCompat;
-        import androidx.core.content.ContextCompat;
-        import com.getcapacitor.BridgeActivity;
-        import com.codetrixstudio.capacitor.GoogleAuth.GoogleAuth;
-
-        public class MainActivity extends BridgeActivity {
-          @Override
-          public void onCreate(Bundle savedInstanceState) {
-            registerPlugin(GoogleAuth.class);
-            super.onCreate(savedInstanceState);
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-              ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.RECORD_AUDIO}, 101);
-            }
-            this.bridge.getWebView().setWebChromeClient(new WebChromeClient() {
-              @Override
-              public void onPermissionRequest(final PermissionRequest request) {
-                request.grant(request.getResources());
-              }
-            });
           }
-        }
-        EOF
-       
+          EOF
+          npx cap add android
+          cat << 'EOF' > android/app/google-services.json
+          {
+            "project_info": {
+              "project_number": "448902792497",
+              "project_id": "gen-lang-client-0576576342",
+              "storage_bucket": "gen-lang-client-0576576342.firebasestorage.app"
+            },
+            "client": [
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:448902792497:android:d9fad2ec6bf08a57cddc",
+                  "android_client_info": {
+                    "package_name": "ly.jamiyati.app"
+                  }
+                },
+                "oauth_client": [
+                  {
+                    "client_id": "https://googleusercontent.com",
+                    "client_type": 3
+                  }
+                ],
+                "api_key": [
+                  {
+                    "current_key": "AIzaSyCmpy3yAjJjEY6ROCAUC9rOuUQO_BNT-rW"
+                  }
+                ],
+                "services": {
+                  "appinvite_service": {
+                    "other_platform_oauth_client": [
+                      {
+                        "client_id": "https://googleusercontent.com",
+                        "client_type": 3
+                      }
+                    ]
+                  }
+                }
+              }
+            ],
+            "configuration_version": "1"
+          }
+          EOF
+          sed -i 's|<uses-permission android:name="android.permission.INTERNET" />|<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />|' android/app/src/main/AndroidManifest.xml
+          MAIN_ACT=$(find android/app/src/main/java -name "MainActivity.java" | head -n 1)
+          cat << 'EOF' > "$MAIN_ACT"
+          package ly.jamiyati.app;
 
+          import android.Manifest;
+          import android.content.pm.PackageManager;
+          import android.os.Bundle;
+          import android.webkit.PermissionRequest;
+          import android.webkit.WebChromeClient;
+          import androidx.core.app.ActivityCompat;
+          import androidx.core.content.ContextCompat;
+          import com.getcapacitor.BridgeActivity;
+          import com.codetrixstudio.capacitor.GoogleAuth.GoogleAuth;
+
+          public class MainActivity extends BridgeActivity {
+            @Override
+            public void onCreate(Bundle savedInstanceState) {
+              registerPlugin(GoogleAuth.class);
+              super.onCreate(savedInstanceState);
+              if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.RECORD_AUDIO}, 101);
+              }
+              this.bridge.getWebView().setWebChromeClient(new WebChromeClient() {
+                @Override
+                public void onPermissionRequest(final PermissionRequest request) {
+                  request.grant(request.getResources());
+                }
+              });
+            }
+          }
+          EOF
           npx capacitor-assets generate --android || true
           npx cap sync android
 
@@ -153,7 +150,6 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
-          $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | tail -n 1)/apksigner verify --print-certs app/build/outputs/apk/debug/app-debug.apk | grep SHA-1 || true
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
