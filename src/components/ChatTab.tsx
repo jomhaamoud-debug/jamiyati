@@ -25,6 +25,8 @@ import {
   verifyAudioBlobMagicBytes,
 } from '../utils/security';
 import { DrawCountdownBanner } from './LiveDrawModal';
+import { Check, CheckCheck } from 'lucide-react';
+import { markGroupMessagesRead, fetchGroupReadReceipts } from '../firebase/cloudSync';
 
 const MAX_VOICE_SECONDS = 300; // 5 minutes max
 
@@ -130,6 +132,19 @@ export const ChatTab: React.FC<ChatTabProps> = ({
   const [pollQuestion, setPollQuestion] = useState('');
   const [pollOptions, setPollOptions] = useState(['', '']);
   const [showTrash, setShowTrash] = useState(false);
+  const [readReceipts, setReadReceipts] = useState<Record<string, { name: string; readAt: number }>>({});
+
+  useEffect(() => {
+    if (!group?.inviteCode || !session?.id) return;
+    const syncReads = async () => {
+      await markGroupMessagesRead(group.inviteCode, session.id, session.name);
+      const receipts = await fetchGroupReadReceipts(group.inviteCode);
+      setReadReceipts(receipts);
+    };
+    syncReads();
+    const timer = setInterval(syncReads, 2500);
+    return () => clearInterval(timer);
+  }, [group?.inviteCode, session?.id, session?.name, group?.messages?.length]);
 
   // Voice recording state
   const [recording, setRecording] = useState(false);
@@ -593,6 +608,32 @@ export const ChatTab: React.FC<ChatTabProps> = ({
                 ) : (
                   <p className="whitespace-pre-wrap text-sm leading-relaxed">{msg.text}</p>
                 )}
+              {isMine && (() => {
+                const msgTime = new Date(msg.createdAt).getTime();
+                const readers = Object.entries(readReceipts)
+                  .filter(([uid, info]) => uid !== session.id && info.readAt >= msgTime - 3000)
+                  .map(([, info]) => info.name);
+                const isRead = readers.length > 0;
+                return (
+                  <div className="mt-1.5 flex flex-wrap items-center justify-end gap-1.5 text-[10px]">
+                    {isRead ? (
+                      <span className="inline-flex items-center gap-1 font-medium text-sky-300">
+                        <CheckCheck className="h-3.5 w-3.5 text-sky-400" />
+                        <span>
+                          {lang === 'ar'
+                            ? `قُرئت بواسطة: ${readers.join('، ')}`
+                            : `Read by: ${readers.join(', ')}`}
+                        </span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-0.5 text-slate-300/80">
+                        <Check className="h-3.5 w-3.5" />
+                        <span>{lang === 'ar' ? 'تم الإرسال' : 'Sent'}</span>
+                      </span>
+                    )}
+                  </div>
+                );
+              })()}
 
                 {/* Pin & Delete micro-actions */}
                 <div className="mt-2 flex items-center justify-end gap-2 border-t border-white/10 pt-1.5 text-[10px] opacity-80">
