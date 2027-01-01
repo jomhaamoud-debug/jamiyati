@@ -340,3 +340,42 @@ export function onAuthStateChanged(_auth: any, callback: (user: any) => void): (
   }, 50);
   return () => {};
 }
+export async function removeMemberFromCloudGroup(
+  inviteCode: string,
+  memberIdOrPhone: string
+): Promise<{ ok: boolean }> {
+  const code = String(inviteCode || '').trim().toUpperCase();
+  if (!code || !memberIdOrPhone) return { ok: false };
+
+  const { data, error } = await supabase
+    .from('app_groups')
+    .select('group_data')
+    .eq('invite_code', code)
+    .maybeSingle();
+
+  if (error || !data?.group_data) return { ok: false };
+
+  const group = data.group_data;
+  const cleanTarget = String(memberIdOrPhone).replace(/\D/g, '').slice(-9);
+
+  if (Array.isArray(group.members)) {
+    group.members = group.members.filter((m: any) => {
+      if (m.id === memberIdOrPhone) return false;
+      const mPhone = String(m.phone || '').replace(/\D/g, '').slice(-9);
+      if (cleanTarget && mPhone && mPhone === cleanTarget) return false;
+      return true;
+    });
+    group.members = group.members.map((m: any, idx: number) => ({
+      ...m,
+      turnOrder: idx + 1,
+    }));
+  }
+
+  const { error: upErr } = await supabase.from('app_groups').upsert({
+    invite_code: code,
+    group_data: group,
+    updated_at: new Date().toISOString(),
+  });
+
+  return { ok: !upErr };
+}
