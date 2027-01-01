@@ -379,3 +379,28 @@ export async function removeMemberFromCloudGroup(
 
   return { ok: !upErr };
 }
+export async function uploadChatMediaToCloud(
+  blob: Blob,
+  folder: 'voice' | 'images' = 'voice'
+): Promise<string | null> {
+  try {
+    const ext = folder === 'voice' ? 'webm' : 'jpg';
+    const fileName = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const { error } = await supabase.storage
+      .from('jamiyati_media')
+      .upload(fileName, blob, {
+        contentType: blob.type || (folder === 'voice' ? 'audio/webm' : 'image/jpeg'),
+        upsert: false,
+      });
+
+    if (error) return null;
+
+    const { data } = supabase.storage
+      .from('jamiyati_media')
+      .getPublicUrl(fileName);
+
+    return data?.publicUrl || null;
+  } catch {
+    return null;
+  }
+}
