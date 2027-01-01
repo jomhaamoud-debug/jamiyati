@@ -26,8 +26,7 @@ import {
 } from '../utils/security';
 import { DrawCountdownBanner } from './LiveDrawModal';
 import { Check, CheckCheck } from 'lucide-react';
-import { markGroupMessagesRead, fetchGroupReadReceipts } from '../firebase/cloudSync';
-
+import { markGroupMessagesRead, fetchGroupReadReceipts, uploadChatMediaToCloud } from '../firebase/cloudSync';
 const MAX_VOICE_SECONDS = 300; // 5 minutes max
 
 interface ChatTabProps {
@@ -50,9 +49,8 @@ const VoiceBubblePlayer: React.FC<{ src?: string; duration: number }> = ({ src, 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
-
-  const safeAudioSrc = isSafeAudioDataUrl(src) ? src : undefined;
-
+const safeAudioSrc = (src?.startsWith('https://') || isSafeAudioDataUrl(src)) ? src : undefined;
+  
   const togglePlay = () => {
     const audio = audioRef.current;
     if (!audio || !safeAudioSrc) return;
@@ -246,6 +244,21 @@ export const ChatTab: React.FC<ChatTabProps> = ({
           return;
         }
 
+              const cloudUrl = await uploadChatMediaToCloud(blob, 'voice');
+      if (cloudUrl) {
+        onSendMessage({
+          groupId: group.id,
+          senderId: session.id,
+          senderName: sanitizePlainText(session.name, 80),
+          senderIsAdmin: isAdmin,
+          type: 'voice',
+          voiceDataUrl: cloudUrl,
+          voiceDurationSec: Math.min(MAX_VOICE_SECONDS, elapsed),
+          offlinePending: !isOnline,
+        });
+        setRecording(false);
+        setRecordSec(0);
+      } else {
         const reader = new FileReader();
         reader.onload = () => {
           const audioUrl = String(reader.result || '');
@@ -264,8 +277,8 @@ export const ChatTab: React.FC<ChatTabProps> = ({
         reader.readAsDataURL(blob);
         setRecording(false);
         setRecordSec(0);
-      };
-
+      }
+    };
       recorder.start();
       timerRef.current = window.setInterval(() => {
         const s = Math.floor((Date.now() - recordStartRef.current) / 1000);
