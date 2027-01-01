@@ -182,15 +182,31 @@ export async function joinCloudGroupByInviteCode(
   const code = String(inviteCode || '').trim().toUpperCase();
   if (!code) return { ok: false, reason: 'EMPTY_CODE' };
 
-  const { data, error } = await supabase
+    let data: any = null;
+  const { data: exact } = await supabase
     .from('app_groups')
     .select('group_data')
     .eq('invite_code', code)
     .maybeSingle();
 
-  if (error || !data?.group_data) {
+  if (exact?.group_data) {
+    data = exact;
+  } else {
+    const { data: allRows } = await supabase.from('app_groups').select('invite_code, group_data');
+    const found = (allRows || []).find((r: any) => {
+      const g = r.group_data || {};
+      const candidates = [r.invite_code, g.inviteCode, g.code, g.joinCode, g.groupCode]
+        .map((v) => String(v || '').trim().toUpperCase())
+        .filter(Boolean);
+      return candidates.includes(code);
+    });
+    if (found) data = found;
+  }
+
+  if (!data?.group_data) {
     return { ok: false, reason: 'NOT_FOUND' };
   }
+
 
   const group = { ...data.group_data, inviteCode: code };
 
