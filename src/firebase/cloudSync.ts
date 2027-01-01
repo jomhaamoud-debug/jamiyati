@@ -31,8 +31,10 @@ export function isDeveloperCloudUser(_user: any): boolean {
 }
 
 export async function pushGroupToCloud(group: any, _user?: any): Promise<{ ok: boolean }> {
-  if (!group || !group.inviteCode) return { ok: false };
-  const code = String(group.inviteCode).trim().toUpperCase();
+  if (!group) return { ok: false };
+  const rawCode = group.inviteCode || group.code || group.joinCode || group.groupCode || group.id;
+  if (!rawCode) return { ok: false };
+  const code = String(rawCode).trim().toUpperCase();
   const { error } = await supabase.from('app_groups').upsert({
     invite_code: code,
     group_data: { ...group, inviteCode: code },
@@ -40,6 +42,7 @@ export async function pushGroupToCloud(group: any, _user?: any): Promise<{ ok: b
   });
   return { ok: !error };
 }
+
 
 
 export async function joinCloudGroupByInviteCode(
