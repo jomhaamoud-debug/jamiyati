@@ -573,7 +573,8 @@ export const LiveDrawModal: React.FC<{
       idx += 1;
     }, 95);
 
-    const remainingMs = Math.max(600, draw.startedAt + draw.durationMs - Date.now());
+    const remainingMs = draw.durationMs || 5200;
+    
     if (animTimerRef.current) window.clearTimeout(animTimerRef.current);
     animTimerRef.current = window.setTimeout(() => {
       if (cardIntervalRef.current) {
@@ -590,17 +591,26 @@ export const LiveDrawModal: React.FC<{
   };
 
   // Sync if another member/admin started a live draw while this modal is open (or when opened mid-spin)
-  useEffect(() => {
+    useEffect(() => {
     const remote = group.liveDraw;
     if (!remote) return;
     if (remote.status === 'spinning') {
-      const stillFresh = Date.now() - remote.startedAt < remote.durationMs + 1500;
-      if (stillFresh && activeDraw?.drawId !== remote.drawId) {
+      if (activeDraw?.drawId !== remote.drawId) {
         triggerSpinAnimation(remote);
       }
+    } else if (
+      (remote.status === 'completed' || remote.status === 'winner') &&
+      remote.winnerName &&
+      activeDraw?.drawId === remote.drawId &&
+      phase !== 'winner'
+    ) {
+      setActiveDraw(remote);
+      setActiveCardName(remote.winnerName);
+      setPhase('winner');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [group.liveDraw?.drawId, group.liveDraw?.status]);
+
 
   useEffect(() => {
     return () => {
