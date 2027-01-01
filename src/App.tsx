@@ -1356,7 +1356,11 @@ export default function App() {
                   ? '✅ تم الانضمام إلى الجمعية السحابية بنجاح!'
                   : 'Joined the cloud circle successfully ✅.',
             });
-          }
+                    
+          } else {
+            showToast({
+              
+              
 
                 kind: 'warning',
                 message:
