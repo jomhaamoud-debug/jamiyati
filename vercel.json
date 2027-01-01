@@ -1,8 +1,8 @@
 {
   "rewrites": [
     {
-      "source": "/sb/(.*)",
-      "destination": "/api/sb"
+      "source": "/sb/:path*",
+      "destination": "/api/sb?path=:path*"
     },
     {
       "source": "/(.*)",
