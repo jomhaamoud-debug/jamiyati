@@ -20,9 +20,9 @@ jobs:
 
       - name: Install and Build Web App
         run: |
-                    npm install --legacy-peer-deps
+       npm install --legacy-peer-deps
        npm install --legacy-peer-deps @aparajita/capacitor-biometric-auth @codetrix-studio/capacitor-google-auth
-        npm run build
+       npm run build
 
       - name: Setup Capacitor Android & App Icon
         run: |
