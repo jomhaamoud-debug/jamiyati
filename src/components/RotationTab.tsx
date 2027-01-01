@@ -49,6 +49,7 @@ import {
 } from '../utils/storage';
 import { buildMemberStatusSpeech, speakText, stopSpeaking } from '../utils/speech';
 import { DrawCountdownBanner } from './LiveDrawModal';
+import { removeMemberFromCloudGroup } from '../firebase/cloudSync';
 
 interface RotationTabProps {
   lang: Language;
@@ -1213,6 +1214,27 @@ export const RotationTab: React.FC<RotationTabProps> = ({
           {dict.reportViolation}
         </button>
       </div>
+            {!isAdmin && (
+        <div className="mt-4 border-t border-white/10 pt-4">
+          <button
+            type="button"
+            onClick={async () => {
+              const ok = window.confirm(
+                lang === 'ar'
+                  ? 'هل أنت متأكد من مغادرة هذه الجمعية نهائياً؟'
+                  : 'Are you sure you want to leave this group?'
+              );
+              if (!ok) return;
+              await removeMemberFromCloudGroup(group.inviteCode, viewerPhone);
+              window.location.reload();
+            }}
+            className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl border border-rose-500/40 bg-rose-500/15 px-4 py-3 text-xs font-bold text-rose-300 hover:bg-rose-500/25"
+          >
+            <span>{lang === 'ar' ? '🚪 مغادرة الجمعية' : '🚪 Leave Group'}</span>
+          </button>
+        </div>
+      )}
+
     </section>
   );
 };
