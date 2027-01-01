@@ -52,11 +52,15 @@ export async function pushGroupToCloud(group: any, _user?: any): Promise<{ ok: b
 
     let mergedGroup = { ...group, inviteCode: code };
 
-  if (existing?.group_data) {
+    if (existing?.group_data) {
     const cloudData = existing.group_data;
     const localMsgs = Array.isArray(group.messages) ? group.messages : [];
     const cloudMsgs = Array.isArray(cloudData.messages) ? cloudData.messages : [];
-    const deletedIds = new Set(Array.isArray(group.deletedMessageIds) ? group.deletedMessageIds : []);
+    const deletedIds = new Set([
+      ...(Array.isArray(group.deletedMessageIds) ? group.deletedMessageIds : []),
+      ...(Array.isArray(cloudData.deletedMessageIds) ? cloudData.deletedMessageIds : []),
+    ]);
+    mergedGroup.deletedMessageIds = Array.from(deletedIds);
 
     const msgMap = new Map<string, any>();
     [...cloudMsgs, ...localMsgs].forEach((m: any) => {
@@ -68,6 +72,7 @@ export async function pushGroupToCloud(group: any, _user?: any): Promise<{ ok: b
     mergedGroup.messages = Array.from(msgMap.values()).sort(
       (a: any, b: any) => new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime()
     );
+    localRecentMsgs.set(code, mergedGroup.messages);
 
     const kickedIds = new Set([
       ...(Array.isArray(group.kickedMemberIds) ? group.kickedMemberIds : []),
@@ -89,6 +94,19 @@ export async function pushGroupToCloud(group: any, _user?: any): Promise<{ ok: b
       }
     });
     mergedGroup.members = Array.from(memberMap.values());
+
+    const cloudReceipts = Array.isArray(cloudData.receipts) ? cloudData.receipts : [];
+    const localReceipts = Array.isArray(group.receipts) ? group.receipts : [];
+    const receiptMap = new Map<string, any>();
+    [...cloudReceipts, ...localReceipts].forEach((r: any) => {
+      if (r && r.id) {
+        const prev = receiptMap.get(r.id);
+        if (!prev || r.status !== 'pending') {
+          receiptMap.set(r.id, { ...prev, ...r });
+        }
+      }
+    });
+    mergedGroup.receipts = Array.from(receiptMap.values());
   }
 
   const { error } = await supabase.from('app_groups').upsert({
@@ -98,6 +116,7 @@ export async function pushGroupToCloud(group: any, _user?: any): Promise<{ ok: b
   });
   return { ok: !error };
 }
+
 
 
 export async function joinCloudGroupByInviteCode(
