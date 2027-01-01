@@ -43,8 +43,6 @@ export async function pushGroupToCloud(group: any, _user?: any): Promise<{ ok: b
   return { ok: !error };
 }
 
-
-
 export async function joinCloudGroupByInviteCode(
   inviteCode: string,
   _user?: any,
@@ -116,8 +114,7 @@ export function subscribeMyCloudGroups(
     }
   };
 
-    fetchAll();
-
+  fetchAll();
   const timer = setInterval(fetchAll, 2500);
 
   const channel = supabase
@@ -135,7 +132,7 @@ export function subscribeMyCloudGroups(
     clearInterval(timer);
     supabase.removeChannel(channel);
   };
-  
+}
 
 export async function updateCloudLiveDraw(
   inviteCode: string,
@@ -250,6 +247,50 @@ export async function updateCloudViolationReportStatus(
     value: updated,
   });
 }
+
+export async function markGroupMessagesRead(
+  inviteCode: string,
+  readerId: string,
+  readerName: string
+): Promise<void> {
+  const code = String(inviteCode || '').trim().toUpperCase();
+  if (!code || !readerId) return;
+  const key = `read_receipts_${code}`;
+  const { data } = await supabase
+    .from('app_meta')
+    .select('value')
+    .eq('key', key)
+    .maybeSingle();
+
+  const current: Record<string, { name: string; readAt: number }> =
+    data?.value && typeof data.value === 'object' ? data.value : {};
+
+  current[readerId] = {
+    name: readerName || 'عضو',
+    readAt: Date.now(),
+  };
+
+  await supabase.from('app_meta').upsert({
+    key,
+    value: current,
+    updated_at: new Date().toISOString(),
+  });
+}
+
+export async function fetchGroupReadReceipts(
+  inviteCode: string
+): Promise<Record<string, { name: string; readAt: number }>> {
+  const code = String(inviteCode || '').trim().toUpperCase();
+  if (!code) return {};
+  const { data } = await supabase
+    .from('app_meta')
+    .select('value')
+    .eq('key', `read_receipts_${code}`)
+    .maybeSingle();
+
+  return data?.value && typeof data.value === 'object' ? data.value : {};
+}
+
 export const auth: any = { currentUser: getAutoCloudUser() };
 export const db: any = {};
 
