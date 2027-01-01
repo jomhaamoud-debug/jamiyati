@@ -20,15 +20,16 @@ jobs:
 
       - name: Install and Build Web App
         run: |
-          npm install --legacy-peer-deps
-          npm install @aparajita/capacitor-biometric-auth @codetrix-studio/capacitor-google-auth
-          npm run build
+                    npm install --legacy-peer-deps
+       npm install --legacy-peer-deps @aparajita/capacitor-biometric-auth @codetrix-studio/capacitor-google-auth
+        npm run build
 
       - name: Setup Capacitor Android & App Icon
         run: |
           rm -f capacitor.config.*
           rm -rf android assets
-          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/assets
+          npm install --legacy-peer-deps @capacitor/core @capacitor/cli @capacitor/android @capacitor/assets
+          mkdir -p assets
           mkdir -p assets
           cp public/pwa-512x512.png assets/icon.png || true
           cat << 'EOF' > capacitor.config.json
