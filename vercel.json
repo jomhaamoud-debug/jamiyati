@@ -1,8 +1,8 @@
 {
   "rewrites": [
     {
-      "source": "/sb/:path*",
-          "destination": "https://xpnhbwebdrscxlrgav.supabase.co/:path*"
+      "source": "/sb/(.*)",
+      "destination": "/api/sb"
     },
     {
       "source": "/(.*)",
