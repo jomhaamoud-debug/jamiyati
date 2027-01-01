@@ -31,8 +31,7 @@ jobs:
           npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/assets --legacy-peer-deps
           mkdir -p assets
           cp public/pwa-512x512.png assets/icon.png || true
-                  AUTH_DOMAIN=$(node -e "console.log(require('./firebase-applet-config.json').authDomain || 'localhost')")
-        CLIENT_ID=$(node -e "console.log(require('./firebase-applet-config.json').webClientId || '')")
+                  
         cat << 'EOF' > capacitor.config.json
         {
           "appId": "ly.jamiyati.app",
