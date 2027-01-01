@@ -33,6 +33,7 @@ import {
   Share2,
   Send,
 } from 'lucide-react';
+import { removeMemberFromCloudGroup } from '../firebase/cloudSync';
 import {
   ContributionMode,
   DraftMemberItem,
@@ -1505,6 +1506,25 @@ export const MemberActionsModal: React.FC<{
               <AlertTriangle className="h-4 w-4 shrink-0" />
               {dict.reportViolation}
             </button>
+                            <button
+                  type="button"
+                  onClick={async () => {
+                    const ok = window.confirm(
+                      lang === 'ar'
+                        ? `هل أنت متأكد من طرد العضو (${member.name}) من الجمعية؟`
+                        : `Are you sure you want to remove (${member.name}) from the group?`
+                    );
+                    if (!ok) return;
+                    await removeMemberFromCloudGroup(group.inviteCode, member.id || member.phone);
+                    onClose();
+                    window.location.reload();
+                  }}
+                  className="flex min-h-[46px] w-full items-center gap-3 rounded-xl border border-rose-500/40 bg-rose-600/20 px-4 py-2.5 text-xs font-bold text-rose-300 hover:bg-rose-600/30"
+                >
+                  <Trash2 className="h-4 w-4 shrink-0 text-rose-400" />
+                  <span>{lang === 'ar' ? '🚫 طرد العضو من الجمعية' : '🚫 Kick Member from Group'}</span>
+                </button>
+
           </div>
         )}
 
