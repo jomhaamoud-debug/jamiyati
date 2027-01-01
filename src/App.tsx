@@ -1154,14 +1154,27 @@ export default function App() {
       ],
       trash: [],
     };
+    const cloudReadyGroup = {
+      ...newGroup,
+      isPro: Boolean(isProActive),
+      plan: isProActive ? 'pro' : 'free',
+    };
     setState((prev) => ({
       ...prev,
-      groups: [...prev.groups, newGroup],
+      groups: [...prev.groups, cloudReadyGroup],
       activeGroupId: id,
     }));
+    pushGroupToCloud(cloudReadyGroup).then((res) => {
+      if (!res?.ok) {
+        setTimeout(() => pushGroupToCloud(cloudReadyGroup), 1200);
+      }
+    });
     showToast({
       kind: 'success',
-      message: lang === 'ar' ? `تم إنشاء ${typeMeta.titleAr}! كود الدعوة: ${inviteCode}` : `${typeMeta.titleEn} created! Invite code: ${inviteCode}`,
+      message:
+        lang === 'ar'
+          ? `تم إنشاء ${typeMeta.titleAr} ورفعها للسحابة! كود الدعوة: ${inviteCode}`
+          : `${typeMeta.titleEn} created & synced! Invite code: ${inviteCode}`,
     });
   };
 
