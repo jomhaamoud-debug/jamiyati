@@ -150,7 +150,8 @@ export function subscribeMyCloudGroups(
   };
 
   fetchAll();
-  const timer = setInterval(fetchAll, 1200);
+  const timer = setInterval(fetchAll, 700);
+  
   
   const channel = supabase
     .channel('realtime_app_groups')
