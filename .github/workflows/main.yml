@@ -39,14 +39,16 @@ jobs:
             "appName": "جمعيّتي",
             "webDir": "dist",
             "server": {
-              "hostname": "${AUTH_DOMAIN}",
-              "androidScheme": "https",
-              "allowNavigation": [
-                "https://google.com",
-                "*.firebaseapp.com",
-                "*.googleapis.com",
-                "${AUTH_DOMAIN}"
-              ]
+                  "hostname": "localhost",
+               
+                  "allowNavigation": [
+               "https://google.com",
+                "*.supabase.co",
+               "*.googleapis.com",
+                  "localhost"
+               ]
+
+              
             },
             "plugins": {
               "GoogleAuth": {
