@@ -51,6 +51,11 @@ jobs:
               
             },
             "plugins": {
+            
+    "CapacitorHttp": {
+      "enabled": true
+          },
+    
               "GoogleAuth": {
                 "scopes": ["profile", "email"],
                 "serverClientId": "${CLIENT_ID}",
