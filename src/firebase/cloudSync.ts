@@ -170,9 +170,7 @@ export async function pushGroupToCloud(group: any, _user?: any): Promise<{ ok: b
   group_data: mergedGroup,
   updated_at: new Date().toISOString(),
 });
-if (error) {
-  alert('خطأ رفع الجمعية: ' + error.message);
-}
+
 return { ok: !error };
 
 }
@@ -187,10 +185,7 @@ export async function joinCloudGroupByInviteCode(
   const codeNoDash = extracted.replace(/[^A-Z0-9]/g, '');
   if (!codeNoDash) return { ok: false, reason: 'EMPTY_CODE' };
   const { data: allRows, error: fetchErr } = await supabase.from('app_groups').select('invite_code, group_data');
-if (fetchErr) {
-  alert('خطأ قراءة السحابة: ' + fetchErr.message);
-}
-  
+
   const found = (allRows || []).find((r: any) => {
     const g = r.group_data || {};
     const candidates = [r.invite_code, g.inviteCode, g.code, g.joinCode, g.groupCode]
@@ -200,8 +195,7 @@ if (fetchErr) {
   });
 
   if (!found?.group_data) {
-        alert(`الكود المطلوب: ${codeNoDash} | عدد الجمعيات في السحابة: ${(allRows || []).length}`);
-    
+        
     return { ok: false, reason: 'NOT_FOUND' };
         
   }
