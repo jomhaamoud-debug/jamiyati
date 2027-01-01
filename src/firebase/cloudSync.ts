@@ -116,7 +116,9 @@ export function subscribeMyCloudGroups(
     }
   };
 
-  fetchAll();
+    fetchAll();
+
+  const timer = setInterval(fetchAll, 2500);
 
   const channel = supabase
     .channel('realtime_app_groups')
@@ -130,9 +132,10 @@ export function subscribeMyCloudGroups(
     .subscribe();
 
   return () => {
+    clearInterval(timer);
     supabase.removeChannel(channel);
   };
-}
+  
 
 export async function updateCloudLiveDraw(
   inviteCode: string,
