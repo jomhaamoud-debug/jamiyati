@@ -1,4 +1,4 @@
-name: Build Native APK
+name: Build Jamiyati Android APK
 
 on:
   workflow_dispatch:
@@ -18,17 +18,16 @@ jobs:
         with:
           node-version: '20'
 
-     - name: Install and Build Web App
-       run: |
+      - name: Install and Build Web App
+        run: |
           npm install --legacy-peer-deps @aparajita/capacitor-biometric-auth @codetrix-studio/capacitor-google-auth
           npm run build
 
-     - name: Setup Capacitor Android & App Icon
-       run: |
+      - name: Setup Capacitor Android & App Icon
+        run: |
           rm -f capacitor.config.*
-          
-          npm install --legacy-peer-deps @capacitor/core @capacitor/cli @capacitor/android @capacitor/assets
-          mkdir -p assets
+          rm -rf android assets
+          npm install --legacy-peer-deps @capacitor/core @capacitor/cli @capacitor/android
           mkdir -p assets
           cp public/pwa-512x512.png assets/icon.png || true
           cat << 'EOF' > capacitor.config.json
@@ -36,29 +35,28 @@ jobs:
             "appId": "ly.jamiyati.app",
             "appName": "Jamiyati",
             "webDir": "dist",
-                    "server": {
-          "hostname": "localhost",
-          "androidScheme": "https",
-          "allowNavigation": [
-            "https://google.com",
-            "*.supabase.co",
-            "*.googleapis.com",
-            "localhost"
-          ]
-        },
-                  "plugins": {
-            "CapacitorHttp": {
-              "enabled": false
+            "server": {
+              "hostname": "localhost",
+              "androidScheme": "https",
+              "allowNavigation": [
+                "https://google.com",
+                "*.supabase.co",
+                "*.googleapis.com",
+                "localhost"
+              ]
             },
-            "GoogleAuth": {
-              "scopes": ["profile", "email"],
-              "serverClientId": "",
-              "forceCodeForRefreshToken": true
-            }
-          }, 
-
+            "plugins": {
+              "CapacitorHttp": {
+                "enabled": false
+              },
+              "GoogleAuth": {
+                "scopes": ["profile", "email"],
+                "serverClientId": "",
+                "forceCodeForRefreshToken": true
+              }
+            },
             "android": {
-              "overrideUserAgent": "Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+              "overrideUserAgent": "Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36",
               "allowMixedContent": true
             }
           }
