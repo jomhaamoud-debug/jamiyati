@@ -22,8 +22,6 @@ jobs:
         run: |
           npm install --legacy-peer-deps @aparajita/capacitor-biometric-auth @codetrix-studio/capacitor-google-auth
           npm run build
-          
-
       - name: Setup Capacitor Android & App Icon
         run: |
           rm -f capacitor.config.*
@@ -47,11 +45,17 @@ jobs:
             "localhost"
           ]
         },
-        "plugins": {
-          "CapacitorHttp": {
-            "enabled": false
-          
+                  "plugins": {
+            "CapacitorHttp": {
+              "enabled": false
             },
+            "GoogleAuth": {
+              "scopes": ["profile", "email"],
+              "serverClientId": "",
+              "forceCodeForRefreshToken": true
+            }
+          }, 
+
             "android": {
               "overrideUserAgent": "Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
               "allowMixedContent": true
