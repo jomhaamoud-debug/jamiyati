@@ -18,13 +18,13 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Install and Build Web App
-        run: |
+     - name: Install and Build Web App
+       run: |
           npm install --legacy-peer-deps @aparajita/capacitor-biometric-auth @codetrix-studio/capacitor-google-auth
           npm run build
 
-      - name: Setup Capacitor Android & App Icon
-        run: |
+     - name: Setup Capacitor Android & App Icon
+       run: |
           rm -f capacitor.config.*
           
           npm install --legacy-peer-deps @capacitor/core @capacitor/cli @capacitor/android @capacitor/assets
